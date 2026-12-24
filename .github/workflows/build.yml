@@ -1,0 +1,60 @@
+name: Build AfroTap APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Restore release signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.AFROTAP_KEYSTORE_B64 }}
+          SECRET_STORE_PW: ${{ secrets.AFROTAP_KEYSTORE_PASSWORD }}
+          SECRET_ALIAS: ${{ secrets.AFROTAP_KEY_ALIAS }}
+          SECRET_KEY_PW: ${{ secrets.AFROTAP_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/afrotap-release.jks"
+            echo "AFROTAP_KEYSTORE=$RUNNER_TEMP/afrotap-release.jks" >> "$GITHUB_ENV"
+            echo "AFROTAP_KEYSTORE_PASSWORD=$SECRET_STORE_PW" >> "$GITHUB_ENV"
+            echo "AFROTAP_KEY_ALIAS=${SECRET_ALIAS:-afrotap}" >> "$GITHUB_ENV"
+            echo "AFROTAP_KEY_PASSWORD=$SECRET_KEY_PW" >> "$GITHUB_ENV"
+          else
+            echo "::warning::AFROTAP_KEYSTORE_B64 secret is not set; using an ephemeral runner signing key. This APK installs, but a later build signed with the real release key will not install over it."
+            PW=$(openssl rand -base64 24)
+            keytool -genkeypair -keystore "$RUNNER_TEMP/afrotap-release.jks" -alias afrotap -keyalg RSA -keysize 2048 -validity 365 -storepass "$PW" -keypass "$PW" -dname "CN=AfroTap Beta, O=AfroTap, C=NG" >/dev/null 2>&1
+            echo "AFROTAP_KEYSTORE=$RUNNER_TEMP/afrotap-release.jks" >> "$GITHUB_ENV"
+            echo "AFROTAP_KEYSTORE_PASSWORD=$PW" >> "$GITHUB_ENV"
+            echo "AFROTAP_KEY_ALIAS=afrotap" >> "$GITHUB_ENV"
+            echo "AFROTAP_KEY_PASSWORD=$PW" >> "$GITHUB_ENV"
+          fi
+      - name: Build AfroTap-v1.0.apk
+        run: chmod +x gradlew && ./gradlew assembleRelease --stacktrace
+      - name: Name APK
+        run: |
+          APK=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
+          cp "$APK" AfroTap-v1.0.apk
+          ls -lh AfroTap-v1.0.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AfroTap-v1.0
+          path: AfroTap-v1.0.apk
+      - name: Publish GitHub Release APK
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: AfroTap ${{ github.ref_name }}
+          body_path: RELEASE_NOTES.md
+          files: AfroTap-v1.0.apk
