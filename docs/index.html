@@ -1,32 +1,156 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AfroTap — Feel the Ripple | Android Rhythm Game</title>
-<meta name="description" content="AfroTap is a native Android rhythm game. Tap, hold and swipe to Afrobeats and your own songs. Download the public beta APK.">
-<meta property="og:title" content="AfroTap — Feel the Ripple"><meta property="og:description" content="Tap, hold and swipe to the beat. Android public beta."><meta property="og:image" content="assets/banner.jpg">
-<link rel="icon" href="assets/symbol.png"><style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#140a10;color:#fff7ed}
-.hero{min-height:92vh;display:grid;place-items:center;text-align:center;padding:48px 20px;background:linear-gradient(rgba(20,10,16,.35),#140a10 88%),url(assets/banner.jpg) center/cover}
-.wordmark{width:min(520px,86vw);filter:drop-shadow(0 10px 30px #0009)}h1{font-size:clamp(2.4rem,7vw,5rem);margin:.2em 0}h2{font-size:clamp(1.8rem,4vw,2.8rem)}
-p{font-size:1.15rem;line-height:1.6;color:#ffe9d6}.btn{display:inline-block;margin:10px;padding:16px 34px;border-radius:999px;background:#fff7ed;color:#2a0e1c;font-weight:800;text-decoration:none;font-size:1.1rem}
-.btn.ghost{background:transparent;color:#fff7ed;border:2px solid #fff7ed88}section{max-width:1100px;margin:auto;padding:56px 20px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}.card{background:#ffffff14;border:1px solid #ffffff22;border-radius:24px;padding:24px}
-.card h3{margin-top:0;color:#ffd166}img.art{width:100%;border-radius:24px}footer{text-align:center;padding:40px 20px;color:#ffffff99}a{color:#ffd166}
+<meta name="description" content="AfroTap turns your songs into a rhythm game. Tap, hold and swipe to the beat, race friends live, chase Diamond Perfect. Free Android public beta.">
+<meta property="og:title" content="AfroTap — Feel the Ripple">
+<meta property="og:description" content="Your songs. Your chart. One miss — song don end. Free Android public beta.">
+<meta property="og:image" content="https://aburosinzu.github.io/AfroTap-Beta/assets/shot-home.jpg">
+<link rel="icon" href="assets/symbol.png">
+<style>
+@font-face{font-family:Archivo;src:url(assets/archivo.ttf);font-weight:100 900}
+@font-face{font-family:Agu;src:url(assets/agu.ttf)}
+:root{--bg:#170c11;--panel:#241319;--cream:#fff3e4;--muted:#d8bfae;--rose:#e8a7b8;--gold:#e9c46a;--burg:#5c1a2e;--line:#ffffff1c}
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}
+body{font-family:Archivo,system-ui,sans-serif;background:var(--bg);color:var(--cream);overflow-x:hidden}
+a{color:inherit}.wrap{max-width:1180px;margin:auto;padding:0 24px}
+nav{position:fixed;inset:0 0 auto;z-index:10;backdrop-filter:blur(18px);background:#170c11cc;border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+nav img{height:30px}nav .links{display:flex;gap:28px;font-size:.92rem;font-weight:600;color:var(--muted)}
+nav .links a{text-decoration:none}nav .links a:hover{color:var(--cream)}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:16px 32px;border-radius:999px;background:var(--cream);color:#2a0e1c;font-weight:800;font-size:1.02rem;text-decoration:none;transition:transform .18s,box-shadow .18s;box-shadow:0 12px 34px #00000055}
+.btn:hover{transform:translateY(-2px);box-shadow:0 18px 40px #00000066}
+.btn.small{padding:10px 22px;font-size:.92rem}
+.btn.ghost{background:transparent;color:var(--cream);border:1px solid #fff3e455;box-shadow:none}
+.hero{position:relative;padding:150px 0 90px;background:
+ radial-gradient(900px 560px at 82% 18%,#7a2438aa,transparent 62%),
+ radial-gradient(760px 520px at 8% 88%,#4a2c14aa,transparent 60%),
+ linear-gradient(180deg,#1d0e15,#170c11)}
+.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+.eyebrow{letter-spacing:.32em;font-size:.78rem;font-weight:800;color:var(--rose);text-transform:uppercase}
+h1{font-family:Agu,Archivo,sans-serif;font-weight:400;font-size:clamp(3.2rem,7.4vw,6.2rem);line-height:1.02;margin:18px 0 20px}
+h1 em{font-style:normal;color:var(--gold)}
+.lede{font-size:1.22rem;line-height:1.65;color:var(--muted);max-width:34rem}
+.cta{display:flex;gap:14px;flex-wrap:wrap;margin:34px 0 18px}
+.meta{font-size:.9rem;color:var(--muted)}.meta b{color:var(--cream)}
+.stage{position:relative;display:grid;place-items:center}
+.rings{position:absolute;width:min(560px,92vw);aspect-ratio:1;border-radius:50%;
+ background:repeating-radial-gradient(circle,transparent 0 46px,#e8a7b822 46px 48px);
+ -webkit-mask-image:radial-gradient(circle,#000 55%,transparent 72%);mask-image:radial-gradient(circle,#000 55%,transparent 72%)}
+.phone{position:relative;width:min(330px,78vw);border-radius:44px;padding:10px;background:#0d070a;border:1px solid #ffffff2a;box-shadow:0 44px 90px #000000aa}
+.phone img{width:100%;display:block;border-radius:36px}
+section{padding:96px 0}
+.kicker{letter-spacing:.3em;font-size:.76rem;font-weight:800;color:var(--rose);text-transform:uppercase}
+h2{font-size:clamp(2rem,4.4vw,3.2rem);font-weight:850;letter-spacing:-.02em;line-height:1.08;margin:14px 0 16px;max-width:20ch}
+.sub{color:var(--muted);font-size:1.1rem;line-height:1.65;max-width:42rem}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:48px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:28px;padding:30px}
+.step .n{font-family:Agu;font-size:2.4rem;color:var(--gold)}
+.step h3{font-size:1.25rem;margin:12px 0 8px}.step p{color:var(--muted);line-height:1.6}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
+.split.rev>.txt{order:2}
+.feat{list-style:none;margin-top:28px;display:grid;gap:0}
+.feat li{padding:18px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:34px 1fr;gap:14px;align-items:start}
+.feat svg{width:24px;height:24px;stroke:var(--gold);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-top:2px}
+.feat b{display:block;font-size:1.05rem;margin-bottom:3px}.feat span{color:var(--muted);line-height:1.55}
+.shot{width:min(320px,78vw);margin:auto;border-radius:44px;padding:10px;background:#0d070a;border:1px solid #ffffff2a;box-shadow:0 36px 80px #00000099}
+.shot img{width:100%;display:block;border-radius:36px}
+.band{background:linear-gradient(135deg,var(--burg),#33101d 70%);border-block:1px solid var(--line)}
+.band .wrap{display:grid;grid-template-columns:1.2fr .8fr;gap:48px;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;text-align:center}
+.stat b{font-family:Agu;font-weight:400;font-size:2.6rem;display:block;color:var(--gold)}
+.stat span{color:var(--muted);font-size:.92rem}
+.beta{text-align:center}.beta h2{margin-inline:auto}.beta .sub{margin:auto}
+.beta .cta{justify-content:center}
+footer{border-top:1px solid var(--line);padding:44px 0;color:var(--muted);font-size:.92rem}
+footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+footer a{color:var(--cream);text-decoration:none}
+@media(max-width:860px){
+ nav .links{display:none}
+ .hero{padding-top:116px}.hero .wrap,.split,.band .wrap{grid-template-columns:1fr}
+ .split.rev>.txt{order:0}.steps{grid-template-columns:1fr}
+ section{padding:68px 0}
+}
 </style></head><body>
-<header class="hero"><div><img class="wordmark" src="assets/wordmark.png" alt="AfroTap">
-<h1>Feel the ripple.</h1><p>Tap, hold and swipe tiles to the beat of Afrobeats — and your own songs.<br>One miss ends the song. Fill the fever bar, earn its shield, chase Diamond Perfect.</p>
-<a class="btn" href="https://github.com/Aburosinzu/AfroTap-Beta/releases/download/v1.0/AfroTap-v1.0.apk">⬇ Download AfroTap 1.0 APK</a>
-<a class="btn ghost" href="https://github.com/Aburosinzu/AfroTap-Beta">GitHub</a>
-<p>Android public beta · Free · Feedback welcome</p></div></header>
-<section><h2>Play your music</h2><div class="grid">
-<div class="card"><h3>🎵 Your songs, your chart</h3><p>Import songs from your phone or find songs in-app. AfroTap builds the chart from the music itself.</p></div>
-<div class="card"><h3>🔥 Fever &amp; shield</h3><p>Perfect streaks fill the fever bar. Full bar arms a shield that absorbs one miss.</p></div>
-<div class="card"><h3>🏅 Medals &amp; stars</h3><p>Five stars, then Gold, Platinum, Diamond and Diamond Perfect on every song.</p></div>
-<div class="card"><h3>⚔️ Race &amp; challenge</h3><p>Live room races, friend challenges with short codes, leaderboards and tournaments.</p></div>
-<div class="card"><h3>🎨 Make it yours</h3><p>Avatars, banners, discs, cassettes, tap effects and combo effects that perform on the letters themselves.</p></div>
-<div class="card"><h3>🧬 Music DNA</h3><p>Your rhythm personality, top artists, Wrapped cards and a tour from Ile-Ife to The O2.</p></div>
+<nav><div class="wrap">
+<a href="#"><img src="assets/wordmark.png" alt="AfroTap"></a>
+<div class="links"><a href="#play">The game</a><a href="#features">Features</a><a href="#online">Online</a><a href="#beta">Beta</a></div>
+<a class="btn small" href="https://github.com/Aburosinzu/AfroTap-Beta/releases/download/v1.0/AfroTap-v1.0.apk">Download</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+<div>
+<p class="eyebrow">Android public beta · 1.0</p>
+<h1>Your song.<br>Your lanes.<br><em>No mercy.</em></h1>
+<p class="lede">Pick any song you love. AfroTap builds the chart from the beat itself, then drops tiles down three lanes. One miss and the song don end — unless your fever shield catch you.</p>
+<div class="cta">
+<a class="btn" href="https://github.com/Aburosinzu/AfroTap-Beta/releases/download/v1.0/AfroTap-v1.0.apk">Download AfroTap 1.0</a>
+<a class="btn ghost" href="#play">Watch the lanes</a>
+</div>
+<p class="meta"><b>Free</b> · Android · No ads · Play as guest, save your account when you're ready</p>
+</div>
+<div class="stage"><div class="rings"></div>
+<div class="phone"><img src="assets/shot-home.jpg" alt="AfroTap home screen with song disc"></div>
+</div>
+</div></header>
+
+<section id="play"><div class="wrap">
+<p class="kicker">The game</p>
+<h2>The song na the level.</h2>
+<p class="sub">Bring a song from your phone or find one inside. AfroTap listens to the drums and the voice, then charts every hit worth tapping.</p>
+<div class="steps">
+<div class="step"><div class="n">1</div><h3>Choose your weapon</h3><p>Tutorial starts you with Falz, Davido, Asake or Wizkid. After that, your whole library is fair game.</p></div>
+<div class="step"><div class="n">2</div><h3>Tap. Hold. Swipe.</h3><p>Tiles fall, you answer. Long tile? Hold am. Arrow tile? Swipe where e point. String Perfects together and fever go rise.</p></div>
+<div class="step"><div class="n">3</div><h3>No gree for anybody</h3><p>Five stars first. Then Gold, Platinum, Diamond. Diamond Perfect na for the run wey no get single stain.</p></div>
+</div></div></section>
+
+<section id="features" style="padding-top:0"><div class="wrap split">
+<div class="shot"><img src="assets/shot-missions.jpg" alt="AfroTap missions and daily chest"></div>
+<div class="txt">
+<p class="kicker">Daily groove</p>
+<h2>Tomorrow get im own reward.</h2>
+<ul class="feat">
+<li><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/></svg><div><b>Chest and streak</b><span>Show up daily, open your chest, keep the streak alive. Coins and cosmetics dey inside.</span></div></li>
+<li><svg viewBox="0 0 24 24"><path d="M4 20V9M10 20V4M16 20v-8M22 20H2"/></svg><div><b>Missions wey sabi you</b><span>Weekly and monthly missions built from how you actually play — not copy-paste tasks.</span></div></li>
+<li><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg><div><b>Season dey change</b><span>Harmattan Groove dey run now. When season change, store and missions change follow.</span></div></li>
+<li><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.6-9.3-9A5.4 5.4 0 0 1 12 6.2 5.4 5.4 0 0 1 21.3 12C19 16.4 12 21 12 21z"/></svg><div><b>Music DNA</b><span>The game reads your taste and names your rhythm personality. Wrapped cards wey you fit actually post.</span></div></li>
+</ul></div></div></section>
+
+<section id="online" style="padding-top:0"><div class="wrap split rev">
+<div class="shot"><img src="assets/shot-online.jpg" alt="AfroTap friend profile with challenge and race"></div>
+<div class="txt">
+<p class="kicker">Online</p>
+<h2>Your friend say e sabi pass you?</h2>
+<ul class="feat">
+<li><svg viewBox="0 0 24 24"><path d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg><div><b>Live room races</b><span>Same song, same chart, one countdown. No excuse — highest score carry the day.</span></div></li>
+<li><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 15.3c1.6.7 2.7 2.2 3 4.7"/></svg><div><b>Friends &amp; challenges</b><span>Add friends with a code, send a challenge like TAP-7K4M9Q, get alert when somebody break your score.</span></div></li>
+<li><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><div><b>Boards and tournaments</b><span>Every song get im own board. Friends board separate. One tournament song every week.</span></div></li>
+<li><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><div><b>Your progress no go lost</b><span>Save with Google or email. Change phone, sign in, your stars and coins don return.</span></div></li>
+</ul></div></div></section>
+
+<div class="band"><section style="padding:72px 0"><div class="wrap">
+<div><p class="kicker">Made for here</p>
+<h2>Ile-Ife to The O2, step by step.</h2>
+<p class="sub">Built in Nigeria with Kotlin and Jetpack Compose. Dress your profile with avatars to collect, banners, discs and cassettes, then climb the tour venue by venue.</p></div>
+<div class="stats">
+<div class="stat"><b>37</b><span>venues to climb</span></div>
+<div class="stat"><b>30</b><span>avatars to collect</span></div>
+<div class="stat"><b>1</b><span>miss — song don end</span></div>
+</div></div></section></div>
+
+<section id="beta" class="beta"><div class="wrap">
+<p class="kicker">Public beta</p>
+<h2>Download am. Play am. Tell us wetin you see.</h2>
+<p class="sub">AfroTap 1.0 beta don land for Android. If e sweet you, tell us. If e pain you, tell us louder — na your feedback go shape 1.1, ranked matches included.</p>
+<div class="cta">
+<a class="btn" href="https://github.com/Aburosinzu/AfroTap-Beta/releases/download/v1.0/AfroTap-v1.0.apk">Download the APK</a>
+<a class="btn ghost" href="https://github.com/Aburosinzu/AfroTap-Beta/issues/new/choose">Give feedback</a>
+<a class="btn ghost" href="https://github.com/Aburosinzu/AfroTap-Beta/discussions">Discussions</a>
+</div>
+<p class="meta">Download, allow install if Android ask, open am. Na so e simple.</p>
 </div></section>
-<section><h2>Built in Nigeria, for the culture</h2><img class="art" src="assets/banner.jpg" alt="AfroTap artwork">
-<p>AfroTap is an indie Android rhythm game built with Kotlin and Jetpack Compose. This public beta is how it gets better: play it, break it, tell us.</p>
-<a class="btn" href="https://github.com/Aburosinzu/AfroTap-Beta/issues/new/choose">Give feedback</a>
-<a class="btn ghost" href="https://github.com/Aburosinzu/AfroTap-Beta/discussions">Discussions</a></section>
-<footer>AfroTap © Aburosinzu · <a href="privacy.html">Privacy</a> · Icons game-icons.net CC BY 3.0</footer>
+
+<footer><div class="wrap">
+<span>AfroTap © Aburosinzu · Feel the ripple</span>
+<span><a href="privacy.html">Privacy</a> · <a href="https://github.com/Aburosinzu/AfroTap-Beta">GitHub</a> · Icons by game-icons.net (CC BY 3.0)</span>
+</div></footer>
 </body></html>
