@@ -22,6 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -3277,6 +3278,12 @@ fun OnlineCard(
             },
             color = Mat.Cream.copy(alpha = .82f), fontSize = 12.sp,
             modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
+        if (status.isNotEmpty()) Text(status, color = Mat.Rose, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 8.dp))
+        if (backupMsg.isNotEmpty()) Text(backupMsg, color = Mat.Rose, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 8.dp))
+        identityRow("Google", when { google && !googleEmail.isNullOrBlank() -> "linked · $googleEmail"; google -> "linked"; "google" in providers -> "linked"; else -> "not linked" })
+        identityRow("Email", linked?.let { "linked · $it" } ?: "not linked")
+        if (!google && linked == null) identityRow("Guest", "progress on this phone only")
+        Spacer(Modifier.height(10.dp))
         if (code.isEmpty() && !connecting) {
             GameButton("Retry connect", Modifier.fillMaxWidth(),
                 color = Mat.PanelHi, enabled = !busy) {
@@ -3335,14 +3342,6 @@ fun OnlineCard(
         Spacer(Modifier.height(16.dp))
         Text("SIGN-IN", color = Mat.Cream, fontFamily = Display,
             fontSize = 12.sp, letterSpacing = 2.sp)
-        identityRow("Google", when {
-            google && !googleEmail.isNullOrBlank() -> "linked · $googleEmail"
-            google -> "linked"
-            "google" in providers -> "linked"
-            else -> "not linked"
-        })
-        identityRow("Email", linked?.let { "linked · $it" } ?: "not linked")
-        if (!google && linked == null) identityRow("Guest", "progress on this phone only")
 
         // Google action / unlink
         Spacer(Modifier.height(10.dp))
@@ -3496,11 +3495,6 @@ fun OnlineCard(
                     color = Mat.PanelHi, iconKind = "disc",
                     enabled = !busy) { onImportBackup() }
             }
-            if (backupMsg.isNotEmpty()) Text(backupMsg,
-                color = Mat.Rose, fontSize = 12.sp,
-                modifier = Modifier.padding(top = 8.dp))
         }
-        if (status.isNotEmpty()) Text(status, color = Mat.Rose, fontSize = 12.sp,
-            modifier = Modifier.padding(top = 12.dp))
     }
 }
