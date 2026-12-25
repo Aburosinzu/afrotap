@@ -494,7 +494,7 @@ fun DrawScope.drawGame(g: Game, a: Analysis, th: Th) {
     val pul = min(1f, a.lo.getOrElse(fi) { 0f } / a.lx); val streak = min(1f, g.combo / 40f)
     // No multiplier white wash. Background deepens with song stage (stage
     // colour, darker/richer deeper in); an armed shield cools it electric.
-    // sc = effective tile/lane colour: stage colour, violet-shifted by fever.
+    // sc = effective tile/lane colour: the song stage colour, always.
     // V28 light game: white rack, coloured tiles, subtle song tint
     // (Beatstar principle, AfroTap identity). Dark game unchanged.
     val light = Mat.light
@@ -502,23 +502,25 @@ fun DrawScope.drawGame(g: Game, a: Analysis, th: Th) {
     val gold = if (light) Color(0xFFB77900) else Color(0xFFF2B134)
     val cream = Color(0xFFFFF3D6)
     val elec = if (light) Color(0xFF0B7E99) else Color(0xFF7FE7FF)
-    val violet = Color(0xFF8A7CFF)
     val shieldOn = g.shieldArmed
     val sc0 = stageColor(th, g.stages, T)
     // V29: light tiles/rails/glow use the saturated song colour;
     // dark uses the stage colour exactly as before.
     val scBase = if (light) saturatedTile(sc0) else sc0
-    val sc = lerp(scBase, violet, .38f * g.vis.coerceIn(0f, 1f)) // vis eases in/out, no snap
-    val glow = if (light) lerp(lerp(scBase, Mat.Plum, .20f), elec, g.vis.coerceIn(0f, 1f))
-        else lerp(lerp(sc0, Color.White, .45f), lerp(elec, cream, .35f), g.vis.coerceIn(0f, 1f))
+    // Fever never recolours the song: tiles/rack/glow stay in
+    // the song's own colour. Shield/XP read on the fever bar
+    // and disc ring only — no purple/orange wash over play.
+    val sc = scBase
+    val glow = if (light) lerp(scBase, Mat.Plum, .20f)
+        else lerp(sc0, Color.White, .45f)
     val stageFrac = if (g.stages.size > 1) stageAt(g.stages, T).toFloat() / (g.stages.size - 1) else 0f
     var top = lerp(lerp(Color(0xFF0D0E14), sc0, .30f), Color.Black, .30f * stageFrac)
-    if (g.vis > 0f) top = lerp(top, Color(0xFF141033), .5f * g.vis.coerceIn(0f, 1f))
+    // background top stays song-coloured in fever too
     if (light) {
         // V33 pale song-colour base (was near-white, read as a
         // blank white rack): tinted gradient, fever cools it
         // faintly; saturated tiles carry the strong colour.
-        val lt = lerp(lerp(scBase, Color.White, .78f), violet, .06f * g.vis.coerceIn(0f, 1f))
+        val lt = lerp(scBase, Color.White, .78f)
         drawRect(Brush.verticalGradient(listOf(lt, lerp(scBase, Color.White, .90f))))
     } else drawRect(Brush.verticalGradient(listOf(top, lerp(top, Color.Black, .35f))))
     val laneAccent: Color? = null // V38 lane themes/backgrounds removed
@@ -548,7 +550,7 @@ fun DrawScope.drawGame(g: Game, a: Analysis, th: Th) {
         val p = ((T.toFloat() * (.04f + (k % 3) * .02f) + k * .173f) % 1f + 1f) % 1f; val side = if (k % 2 == 0) W * .02f + (k % 5) * W * .022f else W * .98f - (k % 5) * W * .022f
         val c = Offset(side, H * (1f - p)); val r = W * (.014f + (k % 4) * .006f) * (1f + .4f * pul); val n = 3 + k % 4
         val shape = androidx.compose.ui.graphics.Path().apply { for (q in 0..n) { val an = q * 6.283f / n + T.toFloat() + k; val x = c.x + r * kotlin.math.cos(an); val y = c.y + r * kotlin.math.sin(an); if (q == 0) moveTo(x, y) else lineTo(x, y) } }
-        drawPath(shape, elec.copy(alpha = .40f * g.vis.coerceIn(0f, 1f)), style = Stroke(3f))
+        drawPath(shape, elec.copy(alpha = .18f * g.vis.coerceIn(0f, 1f)), style = Stroke(3f))
     }
     fun xAt(e: Float, s: Float) = W / 2 + (e - 1.5f) * laneW * s
     fun trap(e0: Float, e1: Float, ta: Float, tb: Float): Path { val sa = sOf(ta); val sb = sOf(tb); val p = Path(); p.moveTo(xAt(e0, sa), yOf(ta)); p.lineTo(xAt(e1, sa), yOf(ta)); p.lineTo(xAt(e1, sb), yOf(tb)); p.lineTo(xAt(e0, sb), yOf(tb)); p.close(); return p }
@@ -667,10 +669,11 @@ fun DrawScope.drawGame(g: Game, a: Analysis, th: Th) {
     for (f in g.flies) {
         val age = (now - f.at) / 380f; if (age >= 1f) continue
         val (dx, dy) = SWIPE[f.sw]; val move = 1f - (1f - age) * (1f - age); val fade = 1f - age
-        val cx = xAt(f.lane + .5f, 1f); val q = laneW * .24f
-        drawPath(roundedPoly(trapPts(f.lane + .11f, f.lane + .89f, .053f, -.053f), 14f), Color(0xFF10131A).copy(alpha = fade * fade * .8f))
-        val c = Offset(cx + dx * move * laneW * 1.4f, padY + dy * move * laneW * 1.4f)
-        swipeTrail(th.trail, Offset(cx, padY), c, fade, sc, laneW)
+        val cx = if (f.xFrac >= 0f) W * f.xFrac else xAt(f.lane + .5f, 1f)
+        val fy = if (f.yFrac >= 0f) H * f.yFrac else padY
+        val q = laneW * .24f
+        val c = Offset(cx + dx * move * laneW * 1.4f, fy + dy * move * laneW * 1.4f)
+        swipeTrail(th.trail, Offset(cx, fy), c, fade, sc, laneW)
         val tip = Offset(c.x + dx * q, c.y + dy * q); val tail = Offset(c.x - dx * q, c.y - dy * q)
         for ((wd, col) in listOf(q * .8f to sc.copy(alpha = .25f * fade), q * .28f to lerp(sc, Color.White, .75f).copy(alpha = fade))) {
             drawLine(col, tail, tip, wd, StrokeCap.Round)
@@ -678,11 +681,13 @@ fun DrawScope.drawGame(g: Game, a: Analysis, th: Th) {
         }
     }
     for (b in g.bursts) {
-        val age = (now - b.at) / 700f; if (age >= 1f) continue; val bx = xAt(b.lane + .5f, 1f)
-        drawCircle((if (light) glow else cream).copy(alpha = (1 - age) * .55f), laneW * (.15f + age * .55f), Offset(bx, padY), style = Stroke(6f * (1 - age) + 1f))
-        drawCircle(sc.copy(alpha = (1 - age) * .35f), laneW * (.2f + age * .35f), Offset(bx, padY))
-        tapFx(th.tap, Offset(bx, padY), age, laneW, glow, b.lane)
-        particle("spark", Offset(bx, padY), laneW * (.22f + age * .30f), glow, (1f - age) * .8f)
+        val age = (now - b.at) / 700f; if (age >= 1f) continue
+        val bx = if (b.xFrac >= 0f) W * b.xFrac else xAt(b.lane + .5f, 1f)
+        val by = if (b.yFrac >= 0f) H * b.yFrac else padY
+        drawCircle((if (light) glow else cream).copy(alpha = (1 - age) * .55f), laneW * (.15f + age * .55f), Offset(bx, by), style = Stroke(6f * (1 - age) + 1f))
+        drawCircle(sc.copy(alpha = (1 - age) * .35f), laneW * (.2f + age * .35f), Offset(bx, by))
+        tapFx(th.tap, Offset(bx, by), age, laneW, glow, b.lane)
+        particle("spark", Offset(bx, by), laneW * (.22f + age * .30f), glow, (1f - age) * .8f)
         // R10-7 sparks rising from the pad, denser + taller as combo climbs
         // (deterministic per burst so they don't shimmer between frames)
         val tier = min(b.combo, 120) / 120f
@@ -692,10 +697,10 @@ fun DrawScope.drawGame(g: Game, a: Analysis, th: Th) {
             val h1 = ((b.at * 31 + i * 2654435761L) % 1000) / 1000f
             val h2 = ((b.at * 17 + i * 40503L + 7919) % 1000) / 1000f
             val sx = bx + (h1 - .5f) * laneW * .8f + (h1 - .5f) * laneW * .5f * age
-            val sy = padY - rise * (.45f + .55f * h2) * (1f - (1f - age) * (1f - age))
+            val sy = by - rise * (.45f + .55f * h2) * (1f - (1f - age) * (1f - age))
             particle(if (i % 4 == 0) "star" else "spark", Offset(sx, sy),
                 laneW * (.035f + .05f * h2) * (1f - age * .5f),
-                if (shieldOn) elec else glow, (1f - age) * (.45f + .5f * tier))
+                glow, (1f - age) * (.45f + .5f * tier))
         }
     }
     drawCircle(if (light) lerp(scBase, Mat.Plum, .20f).copy(alpha = .55f) else Color.White, R, cc)
@@ -733,8 +738,12 @@ fun DrawScope.drawGame(g: Game, a: Analysis, th: Th) {
                 g.pop, now, V13Render.comboFx)
         }
     }
-    val bany = padY - H * .13f
     g.fx.lastOrNull { !it.text.startsWith("STREAK") }?.let { j ->
+        // judgement lands where the finger landed, lifted clear
+        // of it — never snapped back to the Perfect line
+        val banx = if (j.xFrac >= 0f) (W * j.xFrac).coerceIn(W * .30f, W * .70f) else W / 2
+        val bany = if (j.yFrac >= 0f) (H * j.yFrac - H * .07f).coerceIn(H * .20f, H * .84f)
+            else padY - H * .13f
         val ageMs = (now - j.at).toFloat()
         val age = (ageMs / 650f).coerceIn(0f, 1f)
         val parts = j.text.split(" \u00b7 ")
@@ -749,21 +758,21 @@ fun DrawScope.drawGame(g: Game, a: Analysis, th: Th) {
         // orbit crosses around the word are gone. Sizes step down
         // with the compact HUD; Perfect still performs most.
         when (parts[0]) {
-            "Perfect+", "Perfect" -> letterWord(word, W / 2, bany, 76f, col,
+            "Perfect+", "Perfect" -> letterWord(word, banx, bany, 76f, col,
                 ageMs, fade, V13Render.judge, light, 1f)
-            "Great" -> letterWord(word, W / 2, bany, 64f, col,
+            "Great" -> letterWord(word, banx, bany, 64f, col,
                 ageMs, fade, V13Render.judge, light, .6f)
-            "Too Early", "Too Late" -> letterWord(word, W / 2, bany, 54f, col,
+            "Too Early", "Too Late" -> letterWord(word, banx, bany, 54f, col,
                 ageMs, fade * .95f, V13Render.judge, light, .3f)
-            "Missed" -> letterWord(word, W / 2, bany, 68f, col,
+            "Missed" -> letterWord(word, banx, bany, 68f, col,
                 ageMs, fade, V13Render.judge, light, -.8f)
             // SHIELD READY / SHIELDED: a rise, never miss jitter
-            else -> letterWord(word, W / 2, bany, 56f, col,
+            else -> letterWord(word, banx, bany, 56f, col,
                 ageMs, fade, V13Render.judge, light, .8f)
         }
-        if (parts.size > 1) text(parts[1].uppercase(), W / 2, bany + 38f, 26f, ink.copy(alpha = fade * .85f), .2f)
+        if (parts.size > 1) text(parts[1].uppercase(), banx, bany + 38f, 26f, ink.copy(alpha = fade * .85f), .2f)
     }
-    g.fx.lastOrNull { it.text.startsWith("STREAK") }?.let { j -> val age = ((now - j.at) / 650f).coerceIn(0f, 1f); text("STREAK LOST", W / 2, bany + 82f, 34f, ink.copy(alpha = (1 - age) * .8f), .1f) }
+    g.fx.lastOrNull { it.text.startsWith("STREAK") }?.let { j -> val age = ((now - j.at) / 650f).coerceIn(0f, 1f); text("STREAK LOST", W / 2, padY - H * .13f + 82f, 34f, ink.copy(alpha = (1 - age) * .8f), .1f) }
 }
 
 /**

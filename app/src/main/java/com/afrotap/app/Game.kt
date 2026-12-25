@@ -14,14 +14,17 @@ const val LEAD = 1.25
 // Too Late / Missed. A tap anywhere on a visible tile counts on
 // that tile, however far from the Perfect line it is; only an
 // empty-lane tap or a tile left to fall past loses.
-val WIN = doubleArrayOf(.06, .11) // Perfect, Great; beyond = Too Early/Late
-const val PERFECT_PLUS = .03 // centre of the Perfect window
+val WIN = doubleArrayOf(.11, .17) // Perfect, Great; beyond = Too Early/Late
+const val PERFECT_PLUS = .06 // Perfect+ window (the old Perfect window)
 const val TILE_LATE = .34 // tile stays tappable until it leaves the rack
-val PTS = intArrayOf(100, 70, 20, 20) // Perfect, Great, Too Early, Too Late
-val JN = arrayOf("Perfect", "Great", "Too Early", "Too Late")
-class Fx(val text: String, val lane: Int, val at: Long)
+val PTS = intArrayOf(100, 80, 40, 20, 20) // Perfect+, Perfect, Great, Too Early, Too Late
+val JN = arrayOf("Perfect+", "Perfect", "Great", "Too Early", "Too Late")
+/** xFrac/yFrac = where the finger actually landed (-1 = lane pad). */
+class Fx(val text: String, val lane: Int, val at: Long,
+    val xFrac: Float = -1f, val yFrac: Float = -1f)
 /** combo = combo count at the hit, so Render2D can scale the spark fountain. */
-class Burst(val lane: Int, val at: Long, val combo: Int = 0)
+class Burst(val lane: Int, val at: Long, val combo: Int = 0,
+    val xFrac: Float = -1f, val yFrac: Float = -1f)
 
 /**
  * V12 gameplay rules (R12-1/R12-2 final):
@@ -86,8 +89,8 @@ class Game(
     private var comebackPending = false
     /** Shield armed and never spent this run (Silent Shield). */
     val shieldUnused: Boolean get() = feverCount > 0 && !shieldUsed
-    val lastNotePerfect: Boolean get() = lastNoteJudge == 0
-    val comebackNotePerfect: Boolean get() = comebackNoteJudge == 0
+    val lastNotePerfect: Boolean get() = lastNoteJudge in 0..1
+    val comebackNotePerfect: Boolean get() = comebackNoteJudge in 0..1
     /** Seconds of song actually reached: fail point on a fail,
      *  full chart length on a clear, live clock otherwise. */
     val playedSec: Double get() = when {
@@ -119,7 +122,7 @@ class Game(
     val missAt = ArrayList<Double>()
     /** Song time of every hit, parallel to [errs] — weak-section tip. */
     val hitAt = ArrayList<Double>()
-    val holds = HashMap<Long, Note>(); val flies = ArrayList<Fly>(); private class Sw(val n: Note, val t: Double, val x: Float, val y: Float) { var tc = -1.0 }; private val swipes = HashMap<Long, Sw>(); val fx = ArrayList<Fx>(); val bursts = ArrayList<Burst>()
+    val holds = HashMap<Long, Note>(); val holdPos = HashMap<Long, Pair<Float, Float>>(); val flies = ArrayList<Fly>(); private class Sw(val n: Note, val t: Double, val x: Float, val y: Float, val xFrac: Float, val yFrac: Float) { var tc = -1.0 }; private val swipes = HashMap<Long, Sw>(); val fx = ArrayList<Fx>(); val bursts = ArrayList<Burst>()
     /** Song time before which taps/misses are free: the snapshot point.
      *  On resume the audio restarts 1.6s of real song before it (the
      *  runway, lead = 0, no countdown); until then the replayed notes are
@@ -187,7 +190,7 @@ class Game(
             // shield fields are untouched here, so a spent shield
             // stays spent (and its comeback note stays pending)
             feverStreak = 0; if (!spentShield) comebackPending = false
-            holds.clear(); swipes.clear(); fx.clear(); bursts.clear()
+            holds.clear(); holdPos.clear(); swipes.clear(); fx.clear(); bursts.clear()
             flies.clear()
             notes.forEach { if (it.t > target) { it.done = false; it.held = false } }
             T = target; freeUntil = target; return target
@@ -230,7 +233,7 @@ class Game(
             n.done = snap.done[i]; n.again = snap.again[i] && !snap.done[i]
             n.held = false
         }
-        holds.clear(); swipes.clear(); fx.clear(); bursts.clear(); flies.clear()
+        holds.clear(); holdPos.clear(); swipes.clear(); fx.clear(); bursts.clear(); flies.clear()
         snaps.removeAll { it.t > snap.t }
         nextSnap = snap.t + .05
         T = snap.t
@@ -292,7 +295,7 @@ class Game(
         down[l] = SystemClock.uptimeMillis()
         val n = tileAt(t, xFrac, yFrac)
         if (n != null) down[n.lane] = down[l]
-        if (n != null && n.again) { n.held = true; holds[id] = n; return }
+        if (n != null && n.again) { n.held = true; holds[id] = n; holdPos[id] = xFrac to yFrac; return }
         // a second finger on a tile already held/swiping is a no-op,
         // never an empty-lane miss
         if (n == null && tileAt(t, xFrac, yFrac, includeHeld = true) != null) return
@@ -300,37 +303,38 @@ class Game(
             // Empty-lane tap = Missed (shield can consume it).
             // Lead-in and pause-rewind runway taps stay free.
             if (tutorial || t < 0 || t < freeUntil) {
-                fx.add(Fx("Ready", l, down[l])); return
+                fx.add(Fx("Ready", l, down[l], xFrac, yFrac)); return
             }
-            miss(l, t, "Missed")
+            miss(l, t, "Missed", null, xFrac, yFrac)
             return
         }
-        if (n.sw > 0) { n.held = true; swipes[id] = Sw(n, t, x, y) }
+        if (n.sw > 0) { n.held = true; swipes[id] = Sw(n, t, x, y, xFrac, yFrac) }
         else {
-            hit(n, t)
-            if (n.dur > 0) { n.held = true; holds[id] = n } else n.done = true
+            hit(n, t, xFrac, yFrac)
+            if (n.dur > 0) { n.held = true; holds[id] = n; holdPos[id] = xFrac to yFrac } else n.done = true
         }
     }
-    /** Returns judgement: 0 Perfect (Perfect+ at centre), 1 Great,
-     *  2 Too Early, 3 Too Late. Tile taps never lose. */
-    private fun hit(n: Note, t: Double): Int {
+    /** Returns judgement: 0 Perfect+, 1 Perfect, 2 Great,
+     *  3 Too Early, 4 Too Late. Tile taps never lose. Windows:
+     *  Perfect+ 60ms, Perfect 110ms, Great 170ms. */
+    private fun hit(n: Note, t: Double, xFrac: Float = -1f, yFrac: Float = -1f): Int {
         val l = n.lane; val d = abs(n.t - t)
-        val k = if (d <= WIN[0]) 0 else if (d <= WIN[1]) 1
-            else if (t < n.t) 2 else 3
-        val ci = if (k == 3) 4 else k
-        cnt[ci]++; if (k == 0 && d <= PERFECT_PLUS) cnt[5]++
+        val k = if (d <= PERFECT_PLUS) 0 else if (d <= WIN[0]) 1
+            else if (d <= WIN[1]) 2 else if (t < n.t) 3 else 4
+        val ci = when (k) { 0, 1 -> 0; 2 -> 1; 3 -> 2; else -> 4 }
+        cnt[ci]++; if (k == 0) cnt[5]++
         // Combo builds on Perfect+ / Perfect ONLY; Great and
         // Too Early/Late reset it instead of counting toward it.
-        if (k == 0) { combo++; maxC = max(maxC, combo) } else combo = 0
+        if (k <= 1) { combo++; maxC = max(maxC, combo) } else combo = 0
         pop = SystemClock.uptimeMillis()
         n.headJudge = k
-        if (feverLive && k == 0) feverPerfects++
+        if (feverLive && k <= 1) feverPerfects++
         // V35 Fever Dream: consecutive Perfects while fever is
         // live; a Great/Too while live breaks the streak (the
         // hit that arms the shield was still charging, so the
         // streak starts with the next Perfect).
         if (feverLive) {
-            if (k == 0) {
+            if (k <= 1) {
                 feverStreak++
                 if (feverStreak > maxFeverStreak)
                     maxFeverStreak = feverStreak
@@ -346,24 +350,24 @@ class Game(
         // Multiplier streak follows combo: Perfects build it,
         // Great/Too reset it BEFORE scoring, so that hit itself
         // already scores at x1.
-        if (k == 0) multStreak++ else multStreak = 0
+        if (k <= 1) multStreak++ else multStreak = 0
         // R13-3: XP banks while armed too, into the same capped pool the
         // post-shield phase uses. A shielded miss never resets the pool, so
         // no-miss >= miss for the same hits, with the same cap.
-        if (feverLive) feverBonusXp = min(feverXpCap, feverBonusXp + if (k == 0) 2 else if (k == 1) 1 else 0)
+        if (feverLive) feverBonusXp = min(feverXpCap, feverBonusXp + if (k <= 1) 2 else if (k == 2) 1 else 0)
         when {
             shieldArmed -> fever = 1f // armed shield is never broken by Great/Too; stays full until a miss spends it
             else -> { // charging, and the XP charge after the shield is spent (never re-arms)
                 // Perfect +5%, Great drains a 12% chunk, Too Early/Late breaks the fill.
-                fever = if (tutorial) when (k) { 0 -> min(1f, fever + .12f); 1 -> min(1f, fever + .06f); else -> fever }
-                    else when (k) { 0 -> min(1f, fever + .05f); 1 -> max(0f, fever - .12f); else -> 0f }
-                if (!shieldUsed && fever >= 1f) { shieldArmed = true; feverCount = 1; shieldArmedAt = n.t; fx.add(Fx("SHIELD READY", l, pop)); Sfx.play("star", .45f); vib(35) }
+                fever = if (tutorial) when { k <= 1 -> min(1f, fever + .12f); k == 2 -> min(1f, fever + .06f); else -> fever }
+                    else when { k <= 1 -> min(1f, fever + .05f); k == 2 -> max(0f, fever - .12f); else -> 0f }
+                if (!shieldUsed && fever >= 1f) { shieldArmed = true; feverCount = 1; shieldArmedAt = n.t; fx.add(Fx("SHIELD READY", l, pop, xFrac, yFrac)); Sfx.play("star", .45f); vib(35) }
             }
         }
         if (combo == 25 || combo == 50 || combo == 100) { milestoneCombo = combo; milestoneAt = pop }
         score += PTS[k] * mult()
         errs.add((t - n.t).toFloat()); hitAt.add(n.t)
-        fx.add(Fx(if (k == 0 && d <= PERFECT_PLUS) "Perfect+" else JN[k], l, pop)); bursts.add(Burst(l, pop, combo)); vib(if (combo > 0 && combo % 25 == 0) 40 else if (k == 0) 14 else 10)
+        fx.add(Fx(JN[k], l, pop, xFrac, yFrac)); bursts.add(Burst(l, pop, combo, xFrac, yFrac)); vib(if (combo > 0 && combo % 25 == 0) 40 else if (k <= 1) 14 else 10)
         return k
     }
     /**
@@ -372,7 +376,8 @@ class Game(
      * spent); any other miss ends the song on the spot.
      */
     private fun miss(n: Note?) = miss(n?.lane ?: 1, T, "Missed", n)
-    private fun miss(lane: Int, t: Double, label: String, n: Note? = null) {
+    private fun miss(lane: Int, t: Double, label: String, n: Note? = null,
+        xFrac: Float = -1f, yFrac: Float = -1f) {
         if (state != 0) return
         n?.let { it.done = true; it.held = false }
         cnt[3]++; missAt.add(t); feverStreak = 0
@@ -380,44 +385,45 @@ class Game(
         // miss counts, combo resets, shield is not spent
         if (t < 12.0 && !tutorial) {
             combo = 0; multStreak = 0
-            fx.add(Fx(label, lane, SystemClock.uptimeMillis())); vib(40); return
+            fx.add(Fx(label, lane, SystemClock.uptimeMillis(), xFrac, yFrac)); vib(40); return
         }
         val now = SystemClock.uptimeMillis()
         if (shieldArmed) {
             shieldArmed = false; shieldUsed = true; shieldUsedAt = t; shieldDischargeAt = now
             comebackPending = true
             fever = 0f // bar empties, then refills as the XP charge; combo, multiplier streak and banked XP all survive
-            fx.add(Fx("SHIELDED", lane, now)); Sfx.play("land", .55f); vib(60)
+            fx.add(Fx("SHIELDED", lane, now, xFrac, yFrac)); Sfx.play("land", .55f); vib(60)
             return
         }
         if (tutorial) {
             combo = 0; multStreak = 0
-            fx.add(Fx("Try the next one", lane, now)); vib(40)
+            fx.add(Fx("Try the next one", lane, now, xFrac, yFrac)); vib(40)
             return
         }
         if (combo >= 10) fx.add(Fx("STREAK LOST", 1, now))
         combo = 0; multStreak = 0; failAt = t; failWallAt = now; state = 2
-        fx.add(Fx(label, lane, now)); vib(90)
+        fx.add(Fx(label, lane, now, xFrac, yFrac)); vib(90)
     }
     /** A swipe counts once the finger has travelled far enough the right way. */
-    fun move(id: Long, x: Float, y: Float, far: Float) {
+    fun move(id: Long, x: Float, y: Float, far: Float,
+        xFrac: Float = -1f, yFrac: Float = -1f) {
         val s = swipes[id] ?: return; val dx = x - s.x; val dy = y - s.y
         val (ux, uy) = SWIPE[s.n.sw.coerceIn(0, SWIPE.lastIndex)]
         val len = sqrt(dx * dx + dy * dy)
         if (s.tc < 0 && len > far / 3) s.tc = T
         val ok = len > far && (dx * ux + dy * uy) / len > .8f
-        if (ok) { swipes.remove(id); s.n.held = false; s.n.done = true; flies.add(Fly(s.n.lane, s.n.sw, SystemClock.uptimeMillis())); if (hit(s.n, if (s.tc > 0) s.tc else s.t) == 0) perfectSwipes++ }
+        if (ok) { swipes.remove(id); s.n.held = false; s.n.done = true; flies.add(Fly(s.n.lane, s.n.sw, SystemClock.uptimeMillis(), s.xFrac, s.yFrac)); if (hit(s.n, if (s.tc > 0) s.tc else s.t, s.xFrac, s.yFrac) <= 1) perfectSwipes++ }
     }
     /** The first touch already scored the hit; holding longer only adds points, so letting go early is never a miss. */
     private fun finish(id: Long, n: Note, t: Double) {
-        holds.remove(id); n.held = false; n.done = true
+        holds.remove(id); val pos = holdPos.remove(id); n.held = false; n.done = true
         val part = if (t >= n.t + n.dur - .2) 1.0 else ((t - n.t) / n.dur).coerceIn(0.0, 1.0)
         score += 150 * part
-        if (part == 1.0 && n.headJudge == 0) perfectHolds++
-        if (part == 1.0) { val now = SystemClock.uptimeMillis(); vib(30); bursts.add(Burst(n.lane, now, combo)); fx.add(Fx("Perfect · hold", n.lane, now)) }
+        if (part == 1.0 && n.headJudge in 0..1) perfectHolds++
+        if (part == 1.0) { val now = SystemClock.uptimeMillis(); vib(30); bursts.add(Burst(n.lane, now, combo, pos?.first ?: -1f, pos?.second ?: -1f)); fx.add(Fx("Perfect · hold", n.lane, now, pos?.first ?: -1f, pos?.second ?: -1f)) }
     }
     fun rel(id: Long, t: Double) { swipes.remove(id)?.let { miss(it.n) }; holds[id]?.let { finish(id, it, t) } }
-    fun releaseAll() { for ((id, n) in holds.toMap()) if (n.t + n.dur - T > .3) { holds.remove(id); n.held = false; n.again = true } else finish(id, n, T); for (s in swipes.values) s.n.held = false; swipes.clear() }
+    fun releaseAll() { for ((id, n) in holds.toMap()) if (n.t + n.dur - T > .3) { holds.remove(id); holdPos.remove(id); n.held = false; n.again = true } else finish(id, n, T); for (s in swipes.values) s.n.held = false; swipes.clear() }
     private var endT = 0.0; private var endSince = 0L; private var lastWall = 0L
     private var entered = false
     fun update(t: Double, wallNs: Long = System.nanoTime()) {
@@ -500,7 +506,8 @@ class Game(
 }
 
 val SWIPE = listOf(0f to 0f, -1f to 0f, 0f to -1f, 1f to 0f, 0f to 1f, -.707f to -.707f, .707f to -.707f, -.707f to .707f, .707f to .707f)
-class Fly(val lane: Int, val sw: Int, val at: Long)
+class Fly(val lane: Int, val sw: Int, val at: Long,
+    val xFrac: Float = -1f, val yFrac: Float = -1f)
 
 /**
  * V30 one-hand lane remap. Deterministic, local to this phone:

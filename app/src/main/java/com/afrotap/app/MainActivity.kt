@@ -614,8 +614,8 @@ fun listSongs(c: Context): List<File> =
         showCalibrationIntro = false; calibratingFirstRun = false
     }
     var notice by remember { mutableStateOf<String?>(null) } // V24 plain messages ("Offline" style)
-    // 1.0.2 in-app update check: GitHub latest release, at most
-    // once a day, silent on failure. The prompt waits behind
+    // In-app update check: GitHub latest release, on open /
+    // foreground / every 30 min, silent on failure. Prompt waits behind
     // calibration / Save account / tutorial, never over gameplay.
     var appUpdate by remember { mutableStateOf<AppUpdate?>(null) }
     var updateProgress by remember { mutableStateOf<Float?>(null) }
@@ -647,9 +647,14 @@ fun listSongs(c: Context): List<File> =
             })
         }.onFailure { updateError = "Could not open installer" }
     }
-    LaunchedEffect(Unit) {
-        appUpdate = withContext(Dispatchers.IO) {
-            runCatching { UpdateCheck.fetch(ctx, sp) }.getOrNull()
+    // Update cadence: on open, on foreground return, then
+    // every 30 minutes while open. Never over an open prompt.
+    LaunchedEffect(appResumes) {
+        while (true) {
+            if (appUpdate == null) appUpdate = withContext(Dispatchers.IO) {
+                runCatching { UpdateCheck.fetch(ctx, sp) }.getOrNull()
+            }
+            delay(30 * 60 * 1000L)
         }
     }
     var saveBusy by remember { mutableStateOf(false) }

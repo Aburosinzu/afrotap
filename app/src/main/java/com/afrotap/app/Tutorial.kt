@@ -28,14 +28,16 @@ import kotlin.math.max
  */
 class TutorialSong(val title: String, val artist: String)
 
-// Normal-tier presets only (Joro charted Hard): all sung,
-// mid-tempo — Free Mind ~95 BPM, Bloody Samaritan ~105,
-// soso ~105, Peru ~108 — so canonicalTier lands Normal.
+// Normal-tier presets, checked against canonicalTier
+// (BPM + candidate density, not BPM alone — the last list
+// charted Hard on density): sparse sung ballads. Running
+// ~88 BPM, KU LO SA ~93, How Are You ~100, Be My Man
+// measured NORMAL on the shipped Analyzer.
 val TUTORIAL_SONGS = listOf(
-    TutorialSong("Free Mind", "Tems"),
-    TutorialSong("Bloody Samaritan", "Ayra Starr"),
-    TutorialSong("soso", "Omah Lay"),
-    TutorialSong("Peru", "Fireboy DML"),
+    TutorialSong("Running (To You)", "Chike"),
+    TutorialSong("KU LO SA", "Oxlade"),
+    TutorialSong("How Are You (My Friend)", "Johnny Drille"),
+    TutorialSong("Be My Man", "Asa"),
 )
 
 fun tutorialDone(sp: SharedPreferences): Boolean =
@@ -60,31 +62,32 @@ fun tutorialChart(chart: List<Note>, a: Analysis): List<Note> {
     val picked = ArrayList<Note>()
     var last = start - 1.0
     for (n in chart) {
-        if (n.t < start || n.t > start + 75.0) continue
-        if (n.t - last < 0.85) continue
+        if (n.t < start || n.t > start + 60.0) continue
+        if (n.t - last < 1.1) continue
         picked.add(Note(n.t, n.lane, 0.0, 0))
         last = n.t
-        if (picked.size >= 26) break
+        if (picked.size >= 13) break
     }
     // Sparse chart fallback: lay notes on the song's beat grid.
-    if (picked.size < 18) {
+    if (picked.size < 13) {
         val beat = if (a.bpm in 60.0..190.0) 60.0 / a.bpm else 0.55
         var t = max(start, (picked.lastOrNull()?.t ?: start) + beat * 2)
         var lane = picked.size % 3
-        while (picked.size < 22 && t < a.dur - 2.0) {
+        while (picked.size < 13 && t < a.dur - 2.0) {
             picked.add(Note(t, lane % 3, 0.0, 0))
             lane++
             t += beat * 2
         }
     }
+    // Lesson shape: 3 taps, 1 hold, 1 swipe — each pauses on
+    // the Perfect line and waits for the player — then a free
+    // tap run that fills fever. 13 notes, done in under a minute.
     val lanes = intArrayOf(1, 0, 2, 1, 2, 0)
     return picked.mapIndexed { i, n ->
-        when {
-            i < 6 -> Note(n.t, lanes[i % lanes.size], 0.0, 0)          // tap
-            i < 9 -> Note(n.t, lanes[i % lanes.size], 1.15, 0)        // hold
-            i < 13 -> Note(n.t, lanes[i % lanes.size], 0.0,
-                intArrayOf(3, 1, 6, 5)[i - 9])                        // swipe
-            else -> Note(n.t, lanes[i % lanes.size], 0.0, 0)          // fever run
+        when (i) {
+            3 -> Note(n.t, lanes[i % lanes.size], 1.15, 0)   // hold lesson
+            4 -> Note(n.t, lanes[i % lanes.size], 0.0, 3)    // swipe lesson (right)
+            else -> Note(n.t, lanes[i % lanes.size], 0.0, 0) // taps + fever run
         }
     }
 }
@@ -94,26 +97,30 @@ fun tutorialStep(g: Game): Int {
     val done = g.notes.count { it.done }
     return when {
         g.shieldArmed -> 4
-        done < 6 -> 0
-        done < 9 -> 1
-        done < 13 -> 2
+        done < 3 -> 0
+        done < 4 -> 1
+        done < 5 -> 2
         else -> 3
     }
 }
 
+/** Lesson notes that pause on the Perfect line and wait. */
+const val TUTORIAL_LESSONS = 5
+
 private val TUTORIAL_COPY = listOf(
-    "TAP" to "Tap the lane as the tile lands on the pad",
-    "HOLD" to "Long tile — press and keep holding",
-    "SWIPE" to "Arrow tile — swipe the way it points",
+    "TAP" to "Tap the tile",
+    "HOLD" to "Press the tile and keep holding",
+    "SWIPE" to "Swipe the tile the way it points",
     "FEVER" to "Keep hitting Perfects to fill the fever bar",
-    "SHIELD READY" to "The shield absorbs one miss. One miss normally ends the song",
+    "SHIELD READY" to "The shield absorbs one miss",
 )
 
 /** Small prompt over the game. Display only — taps pass through. */
 @Composable
-fun TutorialPrompt(g: Game) {
+fun TutorialPrompt(g: Game, goodJob: Boolean = false) {
     val step = tutorialStep(g)
-    val (head, body) = TUTORIAL_COPY[step]
+    val (head, body) = if (goodJob) "GOOD JOB" to ""
+        else TUTORIAL_COPY[step]
     Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = 92.dp),
         Alignment.TopCenter) {
         Column(
@@ -126,7 +133,7 @@ fun TutorialPrompt(g: Game) {
             Text(head, color = Mat.Gold, fontFamily = Display,
                 fontWeight = FontWeight.Medium, fontSize = 17.sp,
                 letterSpacing = 3.sp, textAlign = TextAlign.Center)
-            Text(body, color = Mat.Cream, fontSize = 13.sp,
+            if (body.isNotEmpty()) Text(body, color = Mat.Cream, fontSize = 13.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 3.dp))
             Row(Modifier.padding(top = 8.dp),

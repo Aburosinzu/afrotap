@@ -1,29 +1,24 @@
-# AfroTap 1.0.4 — public beta
+# AfroTap 1.0.5 — public beta
 
-Download `AfroTap-v1.0.4.apk` below and install it on Android.
+Download `AfroTap-v1.0.5.apk` below and install it on Android.
 It installs over 1.0.x.
 
-**New in 1.0.4**
+**New in 1.0.5**
 
-- Beatstar judgement: Perfect+ / Perfect / Great / Too Early /
-  Too Late / Missed. Tap a tile anywhere on the rack — top
-  included — and it counts on that tile. Only an empty-lane tap
-  or a tile left to fall past loses. Combo builds on Perfect+
-  and Perfect only; Great and Too Early/Late reset it.
-- Start scene: preset tiles on the Perfect line — press both
-  tiles together to start. No losing in the first 12 seconds.
-- Ranked match: queue in Online, nearest rating pairs into a
-  live race, winner takes Elo. Bronze to Legend divisions.
-- Calibration shortened to 12 clicks.
-- All Songs rows are slimmer.
-- Font audit: real Archivo weights (the old file was Archivo
-  Black), normal text throughout, Agu for hero/wordmark/score.
-- Tutorial first songs are Normal-tier: Free Mind (Tems),
-  Bloody Samaritan (Ayra Starr), soso (Omah Lay),
-  Peru (Fireboy DML).
-- Smaller APK: dormant deep-analysis model removed.
-- Update check runs on open; one-time GitHub star prompt
-  after your first clear.
+- Judgement windows: Perfect+ 60ms, Perfect 110ms, Great 170ms,
+  Too Early/Late beyond. Combo builds on Perfect+/Perfect only.
+- Hit effects land where your finger landed, not the Perfect line.
+- Fever/shield/XP no longer wash purple/orange over gameplay;
+  each song keeps its own colour.
+- Results MISSED is red again.
+- Interactive tutorial: tiles pause on the Perfect line and wait
+  for you — tap, hold, swipe lessons, then the fever run.
+  New first songs: Running (To You), KU LO SA,
+  How Are You (My Friend), Be My Man.
+- Start scene Back and pause work before the song starts.
+- Pause and popups are translucent over the game.
+- Older versions keep working online; update check runs on open,
+  on return, and every 30 minutes.
 
 **Feedback**
 

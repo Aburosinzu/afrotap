@@ -13,17 +13,18 @@ class AppUpdate(val version: String, val downloadUrl: String, val notesUrl: Stri
 /**
  * In-app update check for the GitHub-distributed beta.
  *
- * Once a day at most, ask GitHub for the latest release of
- * aburosinzu/afrotap and compare its tag with the installed
- * versionName. A newer release prompts once per version per day
- * with a direct APK download; Later snoozes that version for a
- * day, never forever. Any failure (offline, rate limit, bad
- * JSON) is silent — the game never blocks on this.
+ * Checked on open, on every return to foreground, and every
+ * 30 minutes while open (MainActivity drives the cadence) —
+ * never the old once-a-day gate that left 1.0.2 blind to
+ * 1.0.4. Later snoozes that version for 4 hours, never
+ * forever. Any failure (offline, rate limit, bad JSON) is
+ * silent — the game never blocks on this, and online play
+ * is never gated on updating (backward-compat grace).
  */
 object UpdateCheck {
     private const val LATEST =
         "https://api.github.com/repos/aburosinzu/afrotap/releases/latest"
-    private const val DAY_MS = 24L * 60 * 60 * 1000
+    private const val SNOOZE_MS = 4L * 60 * 60 * 1000 // Later = 4h, not a day
 
     fun currentVersion(ctx: Context): String = runCatching {
         ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
@@ -57,9 +58,9 @@ object UpdateCheck {
         if (json.optBoolean("draft") || json.optBoolean("prerelease")) return null
         val tag = json.optString("tag_name").removePrefix("v")
         if (tag.isEmpty() || !isNewer(tag, currentVersion(ctx))) return null
-        // Snoozed version stays quiet for a day, then asks again.
+        // Snoozed version stays quiet for 4 hours, then asks again.
         if (sp.getString("update_snoozed_version", "") == tag &&
-            now - sp.getLong("update_snoozed_at", 0L) < DAY_MS) return null
+            now - sp.getLong("update_snoozed_at", 0L) < SNOOZE_MS) return null
         val assets = json.optJSONArray("assets")
         var apk: String? = null
         if (assets != null) for (i in 0 until assets.length()) {

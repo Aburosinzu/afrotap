@@ -168,9 +168,7 @@ fun RevivePanel(
             // V38 opaque dialog: once the entrance lands the dim
             // is heavy and the card solid — no game bleed-through
             .background(
-                (if (Mat.light) Mat.Plum else Color.Black)
-                    .copy(alpha = (if (Mat.light) .68f else .88f) *
-                        enter.value)),
+                Color.Black.copy(alpha = .58f * enter.value)),
         Alignment.Center,
     ) {
         Column(
@@ -182,7 +180,7 @@ fun RevivePanel(
                     translationY = (1f - enter.value) * 28f
                 }
                 .clip(RoundedCornerShape(28.dp))
-                .background((if (Mat.light) lerp(Mat.Bright, Color.Black, .42f) else Mat.Panel).copy(alpha = 1f))
+                .background(Color.Black.copy(alpha = .42f))
                 .border(1.dp, Mat.Cream.copy(alpha = .38f),
                     RoundedCornerShape(28.dp))
                 .padding(horizontal = 22.dp, vertical = 22.dp),
@@ -222,7 +220,7 @@ fun RevivePanel(
             }
             Spacer(Modifier.height(10.dp))
             GameButton("End run", Modifier.fillMaxWidth(),
-                color = Mat.PanelHi, textColor = Mat.Cream,
+                color = Color.Black.copy(alpha = .42f), textColor = Mat.Cream,
                 enabled = ready) { if (!spent) onDecline() }
         }
     }

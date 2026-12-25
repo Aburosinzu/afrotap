@@ -2336,6 +2336,14 @@ object Backend {
      *  the RPC): the improved-normalisation key and, when the
      *  caller passes [Backend.fingerprint] of the analysis, the
      *  audio fingerprint used to merge this song's boards. */
+    // Backward-compat grace: score payloads keep the legacy
+    // field set forever (p_perfect/p_great/p_ok/p_miss), so
+    // old and new clients share leaderboards/tournaments/
+    // race/ranked with no forced update. New judgements map
+    // into the legacy buckets (Perfect+Perfect, Too Early/
+    // Late as ok) at the call sites. Never add a required
+    // RPC param without a server default — old clients would
+    // break, and PostgREST rejects unknown params.
     fun scoreBody(
         songKey: String, title: String, artist: String, durationMs: Int,
         score: Int, percent: Double, stars: Int, medal: String?,

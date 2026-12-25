@@ -1,8 +1,8 @@
 plugins{id("com.android.application");id("org.jetbrains.kotlin.android");id("org.jetbrains.kotlin.plugin.compose")}
 android{
  namespace="com.afrotap.app";compileSdk=36
- base{archivesName.set("AfroTap-v1.0.4")}
- defaultConfig{applicationId="com.afrotap.app";minSdk=24;targetSdk=36;ndk{abiFilters.addAll(listOf("arm64-v8a","armeabi-v7a","x86_64"))};versionCode=85;versionName="1.0.4"}
+ base{archivesName.set("AfroTap-v1.0.5")}
+ defaultConfig{applicationId="com.afrotap.app";minSdk=24;targetSdk=36;ndk{abiFilters.addAll(listOf("arm64-v8a","armeabi-v7a","x86_64"))};versionCode=87;versionName="1.0.5"}
  // Public 1.0 signing: no keystore or password in the repo.
  // GitHub Actions decodes the release keystore from secrets into
  // the runner and passes its path/passwords through the

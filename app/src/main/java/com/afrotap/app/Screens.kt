@@ -176,6 +176,42 @@ fun bankResult(
             oneHand = !l.tutorial && !sp.getBoolean("two", true),
             tutorial = l.tutorial) { ms -> if (vibOn) vb.pulse(ms) }.also { it.tier = l.tier } }
         var paused by remember { mutableStateOf(false) }
+        var startPaused by remember { mutableStateOf(false) }
+        // Interactive tutorial lessons: the first TUTORIAL_LESSONS
+        // notes pause the song on the Perfect line and wait for
+        // the player's tap/hold/swipe, then "Good job" and play
+        // resumes. After that the fever run plays free.
+        var lessonIdx by remember { mutableIntStateOf(0) }
+        var lessonWaiting by remember { mutableStateOf(false) }
+        var lessonGoodJob by remember { mutableStateOf(false) }
+        var lessonHoldId by remember { mutableLongStateOf(-1L) }
+        var lessonHoldAt by remember { mutableLongStateOf(0L) }
+        var lessonSwipeId by remember { mutableLongStateOf(-1L) }
+        val lessonSwipeFrom = remember { FloatArray(2) }
+        fun lessonNote() = g.notes.getOrNull(lessonIdx)
+        fun completeLesson() {
+            lessonWaiting = false; lessonGoodJob = true
+            lessonHoldId = -1L; lessonSwipeId = -1L; lessonIdx++
+        }
+        LaunchedEffect(lessonGoodJob) {
+            if (lessonGoodJob) {
+                delay(750); lessonGoodJob = false
+                if (!paused && g.state == 0) player?.resume()
+            }
+        }
+        // hold lesson: finger down on the tile for ~0.9s completes it
+        LaunchedEffect(lessonHoldId) {
+            if (lessonHoldId >= 0L) {
+                delay(900)
+                val n = lessonNote()
+                if (lessonWaiting && lessonHoldId >= 0L && n != null && n.dur > 0) {
+                    g.tap(n.lane, lessonHoldId, g.T, 0f, 0f,
+                        .5f + (n.lane - 1) * .315f, .72f)
+                    g.rel(lessonHoldId, n.t + n.dur)
+                    completeLesson()
+                }
+            }
+        }
         // V17: pointer ids that pressed on the fever bar / pause zone are
         // excluded for their WHOLE gesture (press, moves, release), so a
         // slide from the bar into a lane can never complete a swipe/hold.
@@ -386,7 +422,7 @@ fun bankResult(
             }
         }
         var frameFailed by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { while (true) withFrameNanos { ns -> if (rewindFrom >= 0L) { val pr = ((System.currentTimeMillis() - rewindFrom) / 600f).coerceIn(0f, 1f); g.T = pausedAt[0] - (pausedAt[0] - (snapAt[0] - 1.6)) * (pr * pr * (3f - 2f * pr)); if (pr >= 1f) { rewindFrom = -1L; doResume() } }; if (race == null && g.state == 2 && reviveOffer && g.failWallAt > 0L) { val pr = ((android.os.SystemClock.uptimeMillis() - g.failWallAt) / 650f).coerceIn(0f, 1f); val ease = 1f - (1f - pr) * (1f - pr) * (1f - pr); g.T = g.failAt + .28 * ease }; if (started && !paused && g.state == 0) { val pl = player; if (pl != null) { try { g.update(pl.time(System.nanoTime()) - off / 1000.0); val left = a.dur - g.T; pl.gain(if (left < 4.0) (left / 4.0).toFloat().coerceIn(0f, 1f) else 1f) } catch (e: Throwable) { if (!frameFailed) { frameFailed = true; if (race != null) runCatching { race.onFailed() } else doPause() } } } }; if (g.state != 0) ended = true; tick = ns } }
+        LaunchedEffect(Unit) { while (true) withFrameNanos { ns -> if (rewindFrom >= 0L) { val pr = ((System.currentTimeMillis() - rewindFrom) / 600f).coerceIn(0f, 1f); g.T = pausedAt[0] - (pausedAt[0] - (snapAt[0] - 1.6)) * (pr * pr * (3f - 2f * pr)); if (pr >= 1f) { rewindFrom = -1L; doResume() } }; if (race == null && g.state == 2 && reviveOffer && g.failWallAt > 0L) { val pr = ((android.os.SystemClock.uptimeMillis() - g.failWallAt) / 650f).coerceIn(0f, 1f); val ease = 1f - (1f - pr) * (1f - pr) * (1f - pr); g.T = g.failAt + .28 * ease }; if (started && !paused && !lessonWaiting && !lessonGoodJob && g.state == 0) { val pl = player; if (pl != null) { try { val gt = pl.time(System.nanoTime()) - off / 1000.0; val ln = if (l.tutorial && lessonIdx < TUTORIAL_LESSONS) lessonNote() else null; if (ln != null && !ln.done && gt >= ln.t) { pl.pause(); g.T = ln.t; lessonWaiting = true } else g.update(gt); val left = a.dur - g.T; pl.gain(if (left < 4.0) (left / 4.0).toFloat().coerceIn(0f, 1f) else 1f) } catch (e: Throwable) { if (!frameFailed) { frameFailed = true; if (race != null) runCatching { race.onFailed() } else doPause() } } } }; if (g.state != 0) ended = true; tick = ns } }
         // Banking a terminal run, shared by complete / race fail /
         // revive-declined fail so every path banks exactly once,
         // exactly as before V30.
@@ -449,11 +485,40 @@ fun bankResult(
                             c.position.y <= size.height * FeverBar.BOT + 16.dp.toPx()
                         val onPauseZone = c.position.x <= 72.dp.toPx() &&
                             abs(c.position.y - size.height * .60f) <= 36.dp.toPx()
-                        if (c.pressed && !c.previousPressed) {
+                        val xf = c.position.x / size.width
+                        val yf = c.position.y / size.height
+                        if (lessonWaiting && l.tutorial) {
+                            val n = lessonNote()
+                            val onTile = n != null &&
+                                abs(xf - (.5f + (n.lane - 1) * .315f)) <= .20f &&
+                                yf in .48f.. .92f
+                            if (c.pressed && !c.previousPressed) {
+                                if (n != null && onTile) when {
+                                    n.dur > 0 -> { lessonHoldId = id; lessonHoldAt = System.currentTimeMillis() }
+                                    n.sw > 0 -> { lessonSwipeId = id; lessonSwipeFrom[0] = c.position.x; lessonSwipeFrom[1] = c.position.y }
+                                    else -> { g.tap(n.lane, id, g.T, c.position.x, c.position.y, xf, yf); completeLesson() }
+                                }
+                            } else if (c.pressed && n != null && n.sw > 0 && id == lessonSwipeId) {
+                                val dx = c.position.x - lessonSwipeFrom[0]
+                                val dy = c.position.y - lessonSwipeFrom[1]
+                                val (ux, uy) = SWIPE[n.sw.coerceIn(0, SWIPE.lastIndex)]
+                                val len = sqrt(dx * dx + dy * dy)
+                                if (len > size.width * .06f &&
+                                    (dx * ux + dy * uy) / len > .8f) {
+                                    g.tap(n.lane, id, g.T, lessonSwipeFrom[0], lessonSwipeFrom[1],
+                                        lessonSwipeFrom[0] / size.width, lessonSwipeFrom[1] / size.height)
+                                    g.move(id, c.position.x, c.position.y, size.width * .06f, xf, yf)
+                                    completeLesson()
+                                }
+                            } else if (!c.pressed && c.previousPressed) {
+                                if (id == lessonHoldId) lessonHoldId = -1L
+                                if (id == lessonSwipeId) lessonSwipeId = -1L
+                            }
+                        } else if (c.pressed && !c.previousPressed) {
                             if (onFeverBar || onPauseZone) excludedPointers.add(id)
-                            else if (!paused && g.state == 0) g.tap((c.position.x / size.width * 3).toInt().coerceIn(0, 2), id, t, c.position.x, c.position.y, c.position.x / size.width, c.position.y / size.height)
+                            else if (!paused && !lessonGoodJob && g.state == 0) g.tap((xf * 3).toInt().coerceIn(0, 2), id, t, c.position.x, c.position.y, xf, yf)
                         }
-                        else if (c.pressed && !paused && g.state == 0 && id !in excludedPointers) g.move(id, c.position.x, c.position.y, size.width * .06f)
+                        else if (c.pressed && !paused && g.state == 0 && id !in excludedPointers) g.move(id, c.position.x, c.position.y, size.width * .06f, xf, yf)
                         else if (!c.pressed && c.previousPressed) {
                             if (id in excludedPointers) excludedPointers.remove(id)
                             else if (!paused && g.state == 0) g.rel(id, t)
@@ -487,8 +552,10 @@ fun bankResult(
             // panel hides for the 600ms slide-back; no countdown number —
             // the tiles and the music are the cue (V25)
             if (paused && rewindFrom < 0L) PausePanel(l, off, onOffset, { resume() }, { run++ }, onExit)
-            if (l.tutorial && started && g.state == 0) TutorialPrompt(g)
-            if (race == null && !started) StartPanel(l, sp, { Sfx.play("button", .55f); val np = player ?: newPlayer(0.0, 2.0); if (np != null && runCatching { np.start() }.isSuccess) { player = np; started = true } }, onExit)
+            if (l.tutorial && started && g.state == 0) TutorialPrompt(g, lessonGoodJob)
+            if (race == null && !started) StartPanel(l, sp, { Sfx.play("button", .55f); val np = player ?: newPlayer(0.0, 2.0); if (np != null && runCatching { np.start() }.isSuccess) { player = np; started = true } }, onExit, { startPaused = true })
+            if (race == null && !started && startPaused) PausePanel(l, off, onOffset,
+                { startPaused = false }, { startPaused = false }, onExit)
             if (race != null) RaceGameOverlay(l, g, race, started, tick)
             if (race != null && raceForfeit && g.state == 0) {
                 // Clock keeps running behind this confirm — deciding
@@ -500,7 +567,7 @@ fun bankResult(
                     Alignment.Center) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp)
                         .clip(RoundedCornerShape(28.dp))
-                        .background(if (Mat.light) lerp(Mat.Bright, Color.Black, .42f) else Mat.Panel)
+                        .background(Color.Black.copy(alpha = .42f))
                         .border(1.dp, Mat.Cream.copy(alpha = .22f), RoundedCornerShape(28.dp))
                         .padding(horizontal = 22.dp, vertical = 22.dp),
                         horizontalAlignment = Alignment.CenterHorizontally) {
@@ -574,7 +641,7 @@ fun bankResult(
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .55f))
                     .padding(horizontal = 28.dp), Alignment.Center) {
                     Column(Modifier.fillMaxWidth()
-                        .clip(RoundedCornerShape(28.dp)).background(Mat.Panel)
+                        .clip(RoundedCornerShape(28.dp)).background(Color.Black.copy(alpha = .42f))
                         .padding(horizontal = 22.dp, vertical = 22.dp),
                         horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("YOU'RE READY", color = Mat.Cream, fontFamily = Display,
@@ -773,8 +840,8 @@ val fresh = runCatching { AchEngine.evaluate(HistoryDb.get(ctx), System.currentT
             Row(Modifier.padding(top = 12.dp).fillMaxWidth().gameSurface(Mat.Panel, radius = 18.dp).padding(vertical = 12.dp), Arrangement.SpaceEvenly) {
                 listOf("PERFECT+" to g.cnt[5], "PERFECT" to (g.cnt[0] - g.cnt[5]), "GREAT" to g.cnt[1], "MISSED" to g.cnt[3], "COMBO" to g.maxC).forEach { (n, v) ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("$v", color = if (n == "MISS" && v > 0) (if (Mat.light) Color(0xFFFFD166) else Color(0xFFFF8A8A)) else Color.White, fontFamily = Display, fontSize = 22.sp)
-                        Text(n, color = Mat.Cream.copy(alpha = .85f), fontWeight = FontWeight.Medium, fontSize = 10.sp, letterSpacing = 1.sp)
+                        Text("$v", color = if (n == "MISSED" && v > 0) Color(0xFFFF5A5A) else Color.White, fontFamily = Display, fontSize = 22.sp)
+                        Text(n, color = if (n == "MISSED" && v > 0) Color(0xFFFF5A5A) else Mat.Cream.copy(alpha = .85f), fontWeight = FontWeight.Medium, fontSize = 10.sp, letterSpacing = 1.sp)
                     }
                 }
             }
@@ -936,7 +1003,7 @@ val fresh = runCatching { AchEngine.evaluate(HistoryDb.get(ctx), System.currentT
  * tap (or a wait) shows the player has not got it yet. One-hand
  * mode (accessibility) starts on either tile instead.
  */
-@Composable fun StartPanel(l: Launch, sp: SharedPreferences, onStart: () -> Unit, onExit: () -> Unit) {
+@Composable fun StartPanel(l: Launch, sp: SharedPreferences, onStart: () -> Unit, onExit: () -> Unit, onPause: () -> Unit = {}) {
     val art = l.th.cover
     val best = readBest(sp, l.name, l.tier, l.max)?.split("|")
     val oneHand = !sp.getBoolean("two", true)
@@ -946,8 +1013,8 @@ val fresh = runCatching { AchEngine.evaluate(HistoryDb.get(ctx), System.currentT
     LaunchedEffect(Unit) { delay(2500); hintLit = true }
     fun fire() { if (!fired) { fired = true; onStart() } }
     BoxWithConstraints(Modifier.fillMaxSize()
-        .background(Color.Black.copy(alpha = .38f))
-        .pointerInput(oneHand) {
+        .background(Color.Black.copy(alpha = .38f))) {
+        Box(Modifier.fillMaxSize().pointerInput(oneHand) {
             awaitPointerEventScope {
                 while (true) {
                     val e = awaitPointerEvent()
@@ -972,7 +1039,7 @@ val fresh = runCatching { AchEngine.evaluate(HistoryDb.get(ctx), System.currentT
                     }
                 }
             }
-        }) {
+        })
         // disc centred exactly in the game-canvas circle
         // (centre .50W/.10H, radius .21W) — restored opaque so
         // it cannot vanish under the dim overlay again
@@ -1052,7 +1119,18 @@ val fresh = runCatching { AchEngine.evaluate(HistoryDb.get(ctx), System.currentT
                 color = if (hintLit) Mat.Gold else Mat.Cream, fontFamily = Display,
                 fontWeight = FontWeight.SemiBold, fontSize = 26.sp, letterSpacing = 4.sp)
             Spacer(Modifier.height(12.dp))
-            Pill("Back", Modifier.width(150.dp), false) { Sfx.play("back", .45f); onExit() }
+            GameButton("Back", Modifier.width(150.dp),
+                color = Color.Black.copy(alpha = .42f), textColor = Mat.Cream) {
+                Sfx.play("back", .45f); onExit() }
+        }
+        // pause works before the song starts too
+        Box(Modifier.offset(x = 12.dp, y = maxHeight * .60f - 24.dp)
+            .size(48.dp).clip(CircleShape)
+            .background(Color.Black.copy(alpha = .42f))
+            .border(2.dp, Mat.Cream.copy(alpha = .85f), CircleShape)
+            .clickable { Sfx.play("button", .45f); onPause() },
+            Alignment.Center) {
+            Text("II", color = Mat.Cream, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
         }
     }
 }
@@ -1115,40 +1193,48 @@ fun readBest(sp: SharedPreferences, name: String, v: Int, max: Int): String? {
     l: Launch, off: Int, onOffset: (Int) -> Unit,
     onResume: () -> Unit, onRestart: () -> Unit, onExit: () -> Unit,
 ) {
-    // V38 opaque dialog: heavy dim, solid card — the game
-    // behind never bleeds through either layer
+    // Translucent dim over the game, no opaque card: PAUSED
+    // floats centre, controls sit low in frosted rows.
     Box(Modifier.fillMaxSize().background(
-            (if (Mat.light) Mat.Plum else Color.Black).copy(alpha = if (Mat.light) .68f else .88f))
-        .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } },
-        Alignment.Center) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background((if (Mat.light) lerp(Mat.Bright, Color.Black, .42f) else Mat.Panel).copy(alpha = 1f))
-            .border(1.dp, Mat.Cream.copy(alpha = .38f), RoundedCornerShape(28.dp))
-            .padding(horizontal = 22.dp, vertical = 22.dp),
+            Color.Black.copy(alpha = if (Mat.light) .52f else .58f))
+        .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }) {
+        Column(Modifier.fillMaxSize().statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 28.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("PAUSED", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Medium, fontSize = 32.sp,
-                letterSpacing = 2.sp, textAlign = TextAlign.Center)
+            Spacer(Modifier.weight(1f))
+            Text("PAUSED", color = Mat.Cream, fontFamily = Display,
+                fontWeight = FontWeight.Medium, fontSize = 34.sp,
+                letterSpacing = 8.sp, textAlign = TextAlign.Center)
             Text(l.title, color = Mat.Cream.copy(alpha = .9f), fontSize = 14.sp,
                 fontWeight = FontWeight.Medium, textAlign = TextAlign.Center,
-                maxLines = 3, modifier = Modifier.padding(top = 6.dp))
-            Text(TIER_NAMES[l.tier], color = Mat.Rose, fontFamily = Display,
-                fontSize = 12.sp, letterSpacing = 2.sp, modifier = Modifier.padding(top = 2.dp))
-            Spacer(Modifier.height(18.dp))
-            Text("AUDIO OFFSET", color = Mat.Cream.copy(alpha = .7f), fontSize = 11.sp,
-                letterSpacing = 2.sp, fontFamily = Display)
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp),
+                maxLines = 2, modifier = Modifier.padding(top = 8.dp))
+            Spacer(Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(Color.Black.copy(alpha = .38f))
+                .border(1.dp, Mat.Cream.copy(alpha = .18f), RoundedCornerShape(20.dp))
+                .padding(horizontal = 16.dp, vertical = 10.dp),
                 Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Pill("-10", Modifier.width(84.dp), false) { onOffset(-10) }
-                Text("$off ms", color = Mat.Cream, fontFamily = Display, fontSize = 26.sp)
-                Pill("+10", Modifier.width(84.dp), false) { onOffset(10) }
+                Text("Sync Audio", color = Mat.Cream, fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium)
+                Row(verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GameChip("-10", selected = false) { onOffset(-10) }
+                    Text("$off ms", color = Mat.Cream, fontFamily = Display, fontSize = 17.sp)
+                    GameChip("+10", selected = false) { onOffset(10) }
+                }
             }
-            Spacer(Modifier.height(18.dp))
-            Pill("Resume", Modifier.fillMaxWidth(), true, onResume)
+            Spacer(Modifier.height(14.dp))
+            Pill("Resume", Modifier.fillMaxWidth(.72f), true, onResume)
             Spacer(Modifier.height(10.dp))
-            Pill("Restart", Modifier.fillMaxWidth(), false, onRestart)
+            GameButton("Restart", Modifier.fillMaxWidth(.72f),
+                color = Color.Black.copy(alpha = .42f), textColor = Mat.Cream,
+                onClick = onRestart)
             Spacer(Modifier.height(10.dp))
-            Pill("Quit", Modifier.fillMaxWidth(), false, onExit)
+            GameButton("Quit", Modifier.fillMaxWidth(.72f),
+                color = Color.Black.copy(alpha = .42f), textColor = Mat.Cream,
+                onClick = onExit)
         }
     }
 }

@@ -96,14 +96,10 @@ val Night = Color(0xFF14060B); val Ink = Color(0xFF101219)
     // (list never bleeds through a dialog), white hairline,
     // white title. Dark unchanged.
     Box(Modifier.fillMaxSize().background(
-        if (Mat.light) Color.Black.copy(alpha = .68f) else Color(0xEB06080C)
+        Color.Black.copy(alpha = .55f)
     ).pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }, Alignment.Center) {
         Column(Modifier.fillMaxWidth().padding(24.dp).clip(RoundedCornerShape(28.dp))
-            .background(if (Mat.light) Brush.verticalGradient(listOf(
-                lerp(lerp(Mat.Bright, Color.Black, .38f), Color.White, .07f),
-                lerp(Mat.Bright, Color.Black, .38f),
-                lerp(Mat.Bright, Color.Black, .50f)))
-                else Brush.verticalGradient(listOf(Mat.Panel, Mat.Panel)))
+            .background(Color.Black.copy(alpha = .42f))
             .border(1.dp, Color.White.copy(alpha = if (Mat.light) .38f else .28f), RoundedCornerShape(28.dp)).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(title.uppercase(), fontSize = 32.sp, fontFamily = Display, fontWeight = FontWeight.Medium, color = Mat.Cream, textAlign = TextAlign.Center, letterSpacing = 2.sp)

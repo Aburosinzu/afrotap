@@ -333,8 +333,7 @@ fun arrangeLib(
                     else Color.Black.copy(alpha = .34f)))
             } else {
                 Box(Modifier.fillMaxSize().background(
-                    if (Mat.light) Color(0xFF3A0A17).copy(alpha = .38f)
-                    else Color.Black.copy(alpha = .72f)))
+                    Color.Black.copy(alpha = .55f)))
             }
             Box(
                 Modifier.fillMaxSize()
@@ -348,10 +347,8 @@ fun arrangeLib(
                         // R4-3: frosted glass over the blur, not a burgundy slab;
                         // a light white tint + hairline, contrast from the veil
                         .background(when {
-                            Mat.light && frosted -> lerp(Mat.Bright, Color.Black, .42f).copy(alpha = .92f)
-                            Mat.light -> lerp(Mat.Bright, Color.Black, .42f)
                             frosted -> Color.White.copy(alpha = .10f)
-                            else -> Color(0xFF241019)
+                            else -> Color.Black.copy(alpha = .48f)
                         })
                         .border(1.dp, Mat.Cream.copy(alpha = if (frosted) .30f else .20f), RoundedCornerShape(26.dp))
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
