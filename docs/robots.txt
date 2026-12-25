@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://aburosinzu.github.io/AfroTap/sitemap.xml
+Sitemap: https://aburosinzu.github.io/afrotap/sitemap.xml
