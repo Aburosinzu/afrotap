@@ -1,17 +1,15 @@
-# AfroTap 1.0.1 — public beta
+# AfroTap 1.0.2 — public beta
 
-Download `AfroTap-v1.0.1.apk` below and install it on Android
-(arm64). It installs over 1.0.
+Download `AfroTap-v1.0.2.apk` below and install it on Android
+(arm64). It installs over 1.0 / 1.0.1.
 
-**New in 1.0.1**
+**New in 1.0.2**
 
-- First thing on a fresh install: calibration. Tap along to 24
-  clicks so tiles line up with what your phone actually plays,
-  then pick your tutorial song. Skip if you like; redo it any
-  time in Settings.
-- Trophy Decor now sits behind its real star gates (Wings 25,
-  Stars 50, Flames 100, Ripple 175, Crown 300). None and Laurel
-  stay free.
+- The app now checks GitHub for updates and prompts you when a
+  newer AfroTap is out, with a direct download. No more hunting
+  for the latest APK.
+- First run starts with calibration, then your tutorial song.
+- Trophy Decor sits behind its real star gates.
 
 **Feedback**
 

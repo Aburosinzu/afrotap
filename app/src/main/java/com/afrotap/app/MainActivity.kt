@@ -614,6 +614,15 @@ fun listSongs(c: Context): List<File> =
         showCalibrationIntro = false; calibratingFirstRun = false
     }
     var notice by remember { mutableStateOf<String?>(null) } // V24 plain messages ("Offline" style)
+    // 1.0.2 in-app update check: GitHub latest release, at most
+    // once a day, silent on failure. The prompt waits behind
+    // calibration / Save account / tutorial, never over gameplay.
+    var appUpdate by remember { mutableStateOf<AppUpdate?>(null) }
+    LaunchedEffect(Unit) {
+        appUpdate = withContext(Dispatchers.IO) {
+            runCatching { UpdateCheck.fetch(ctx, sp) }.getOrNull()
+        }
+    }
     var saveBusy by remember { mutableStateOf(false) }
     var saveError by remember { mutableStateOf("") }
     // V43 Save-account Google: native account picker first (no
@@ -1744,6 +1753,38 @@ fun listSongs(c: Context): List<File> =
                 showTutorialPick = false
                 markTutorialDone(sp)
             })
+        appUpdate?.let { update ->
+            if (!showCalibrationIntro && !calibratingFirstRun &&
+                !showSavePrompt && !showTutorialPick && busy.isEmpty() &&
+                screen == "home") GameDialog(onDismiss = {
+                UpdateCheck.snooze(sp, update.version); appUpdate = null
+            }) {
+                Text("UPDATE AVAILABLE", color = Mat.Cream,
+                    fontFamily = Display, fontWeight = FontWeight.Bold,
+                    fontSize = 21.sp, letterSpacing = 1.sp)
+                Text("AfroTap ${update.version} is out. You are on " +
+                    "${UpdateCheck.currentVersion(ctx)}.",
+                    color = Mat.Cream.copy(alpha = .85f), fontSize = 14.sp,
+                    modifier = Modifier.padding(top = 8.dp))
+                Spacer(Modifier.height(18.dp))
+                GameButton("Download update", Modifier.fillMaxWidth(),
+                    iconKind = "plus") {
+                    runCatching {
+                        ctx.startActivity(android.content.Intent(
+                            android.content.Intent.ACTION_VIEW,
+                            Uri.parse(update.downloadUrl)))
+                    }.onFailure { notice = "Could not open browser" }
+                    UpdateCheck.snooze(sp, update.version)
+                    appUpdate = null
+                }
+                Spacer(Modifier.height(10.dp))
+                GameButton("Later", Modifier.fillMaxWidth(),
+                    color = Mat.PanelHi, textColor = Mat.Cream) {
+                    UpdateCheck.snooze(sp, update.version)
+                    appUpdate = null
+                }
+            }
+        }
         if (showAddSheet) GameDialog(onDismiss = { showAddSheet = false }) {
             Text("ADD A SONG", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 21.sp, letterSpacing = 1.sp)
             Spacer(Modifier.height(16.dp))

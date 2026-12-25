@@ -40,21 +40,21 @@ jobs:
             echo "AFROTAP_KEY_ALIAS=afrotap" >> "$GITHUB_ENV"
             echo "AFROTAP_KEY_PASSWORD=$PW" >> "$GITHUB_ENV"
           fi
-      - name: Build AfroTap-v1.0.1.apk
+      - name: Build AfroTap-v1.0.2.apk
         run: chmod +x gradlew && ./gradlew assembleRelease --stacktrace
       - name: Name APK
         run: |
           APK=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
-          cp "$APK" AfroTap-v1.0.1.apk
-          ls -lh AfroTap-v1.0.1.apk
+          cp "$APK" AfroTap-v1.0.2.apk
+          ls -lh AfroTap-v1.0.2.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: AfroTap-v1.0.1
-          path: AfroTap-v1.0.1.apk
+          name: AfroTap-v1.0.2
+          path: AfroTap-v1.0.2.apk
       - name: Publish GitHub Release APK
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           name: AfroTap ${{ github.ref_name }}
           body_path: RELEASE_NOTES.md
-          files: AfroTap-v1.0.1.apk
+          files: AfroTap-v1.0.2.apk
