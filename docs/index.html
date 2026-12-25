@@ -1,175 +1,258 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AfroTap — Feel the Ripple | Android Rhythm Game</title>
-<meta name="description" content="AfroTap turns your songs into a rhythm game. Tap, hold and swipe to the beat, race friends live, chase Diamond Perfect. Free Android public beta.">
-<meta property="og:title" content="AfroTap — Feel the Ripple">
-<meta property="og:description" content="Your songs. Your chart. One miss — song don end. Free Android public beta.">
-<meta property="og:image" content="https://aburosinzu.github.io/AfroTap-Beta/assets/shot-home.jpg">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AfroTap — Feel the Ripple</title>
+<meta name="description" content="AfroTap turns the songs already on your phone into a rhythm game. Tap, hold and swipe through your own library. Public beta for Android.">
 <link rel="icon" href="assets/symbol.png">
 <style>
-@font-face{font-family:Archivo;src:url(assets/archivo.ttf);font-weight:100 900}
-@font-face{font-family:Agu;src:url(assets/agu.ttf)}
-:root{--bg:#2a0a14;--panel:#3a101d;--cream:#fff3e4;--muted:#e6cdb4;--rose:#f2b705;--gold:#f2b705;--burg:#5c1a2e;--line:#ffffff1c}
-*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}
-body{font-family:Archivo,system-ui,sans-serif;background:var(--bg);color:var(--cream);overflow-x:hidden}
-a{color:inherit}.wrap{max-width:1180px;margin:auto;padding:0 24px}
-nav{position:fixed;inset:0 0 auto;z-index:10;backdrop-filter:blur(18px);background:#2a0a14d9;border-bottom:1px solid var(--line)}
-nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
-nav img{height:30px}nav .links{display:flex;gap:28px;font-size:.92rem;font-weight:600;color:var(--muted)}
-nav .links a{text-decoration:none}nav .links a:hover{color:var(--cream)}
-.btn{display:inline-flex;align-items:center;gap:10px;padding:16px 32px;border-radius:999px;background:var(--cream);color:#2a0e1c;font-weight:800;font-size:1.02rem;text-decoration:none;transition:transform .18s,box-shadow .18s;box-shadow:0 12px 34px #00000055}
-.btn:hover{transform:translateY(-2px);box-shadow:0 18px 40px #00000066}
-.btn.small{padding:10px 22px;font-size:.92rem}
-.btn.ghost{background:transparent;color:var(--cream);border:1px solid #fff3e455;box-shadow:none}
-.hero{position:relative;padding:150px 0 90px;background:
- radial-gradient(900px 560px at 82% 18%,#7a2438aa,transparent 62%),
- radial-gradient(760px 520px at 8% 88%,#5c1a2e99,transparent 60%),
- linear-gradient(180deg,#380f1d,#2a0a14)}
-.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
-.eyebrow{letter-spacing:.32em;font-size:.78rem;font-weight:800;color:var(--rose);text-transform:uppercase}
-h1{font-family:Agu,Archivo,sans-serif;font-weight:400;font-size:clamp(3.2rem,7.4vw,6.2rem);line-height:1.02;margin:18px 0 20px}
-h1 em{font-style:normal;color:var(--gold)}
-.lede{font-size:1.22rem;line-height:1.65;color:var(--muted);max-width:34rem}
-.cta{display:flex;gap:14px;flex-wrap:wrap;margin:34px 0 18px}
-.meta{font-size:.9rem;color:var(--muted)}.meta b{color:var(--cream)}
-.stage{position:relative;display:grid;place-items:center}
-.rings{position:absolute;width:min(560px,92vw);aspect-ratio:1;border-radius:50%;
- background:repeating-radial-gradient(circle,transparent 0 46px,#e8a7b822 46px 48px);
- -webkit-mask-image:radial-gradient(circle,#000 55%,transparent 72%);mask-image:radial-gradient(circle,#000 55%,transparent 72%)}
-.phone{position:relative;width:min(372px,80vw);border-radius:44px;padding:10px;background:#0d070a;border:1px solid #ffffff2a;box-shadow:0 44px 90px #000000aa}
-.phone img{width:100%;display:block;border-radius:36px}
-section{padding:96px 0}
-.kicker{letter-spacing:.3em;font-size:.76rem;font-weight:800;color:var(--rose);text-transform:uppercase}
-h2{font-size:clamp(2rem,4.4vw,3.2rem);font-weight:850;letter-spacing:-.02em;line-height:1.08;margin:14px 0 16px;max-width:20ch}
-.sub{color:var(--muted);font-size:1.1rem;line-height:1.65;max-width:42rem}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:48px}
-.step{background:var(--panel);border:1px solid var(--line);border-radius:28px;padding:30px}
-.step .n{font-family:Agu;font-size:2.4rem;color:var(--gold)}
-.step h3{font-size:1.25rem;margin:12px 0 8px}.step p{color:var(--muted);line-height:1.6}
-.split{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
-.split.rev>.txt{order:2}
-.feat{list-style:none;margin-top:28px;display:grid;gap:0}
-.feat li{padding:18px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:34px 1fr;gap:14px;align-items:start}
-.feat svg{width:24px;height:24px;stroke:var(--gold);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-top:2px}
-.feat b{display:block;font-size:1.05rem;margin-bottom:3px}.feat span{color:var(--muted);line-height:1.55}
-.shot{width:min(320px,78vw);margin:auto;border-radius:44px;padding:10px;background:#0d070a;border:1px solid #ffffff2a;box-shadow:0 36px 80px #00000099}
-.shot img{width:100%;display:block;border-radius:36px}
-.band{background:linear-gradient(135deg,var(--burg),#33101d 70%);border-block:1px solid var(--line)}
-.band .wrap{display:grid;grid-template-columns:1.2fr .8fr;gap:48px;align-items:center}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;text-align:center}
-.stat b{font-family:Agu;font-weight:400;font-size:2.6rem;display:block;color:var(--gold)}
-.stat span{color:var(--muted);font-size:.92rem}
-.beta{text-align:center}.beta h2{margin-inline:auto}.beta .sub{margin:auto}
-.beta .cta{justify-content:center}
-footer{border-top:1px solid var(--line);padding:44px 0;color:var(--muted);font-size:.92rem}
-footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
-footer a{color:var(--cream);text-decoration:none}
-
-body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.5;mix-blend-mode:overlay;
- background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
-.hero{background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px),radial-gradient(900px 560px at 82% 18%,#7a2438aa,transparent 62%),radial-gradient(760px 520px at 8% 88%,#5c1a2e99,transparent 60%),linear-gradient(180deg,#380f1d,#2a0a14);background-size:72px 72px,72px 72px,auto,auto,auto}
-h1{letter-spacing:-.01em;text-transform:uppercase}
-.scribble{position:relative;display:inline-block}
-.scribble svg{position:absolute;left:0;bottom:-.12em;width:100%;height:.22em;overflow:visible}
-.scribble path{stroke:var(--rose);stroke-width:5;fill:none;stroke-linecap:round}
-.badge{position:absolute;z-index:3;background:var(--gold);color:#2a0e1c;font-weight:900;font-size:.82rem;letter-spacing:.06em;padding:9px 16px;border-radius:999px;transform:rotate(-7deg);box-shadow:0 14px 30px #0008}
-.badge.b1{top:6%;left:2%}.badge.b2{bottom:9%;right:0;background:var(--cream);transform:rotate(6deg)}
-.phone,.shot{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
-.stage:hover .phone{transform:rotate(-2deg) translateY(-8px)}
-.shot:hover{transform:rotate(1.6deg) translateY(-6px)}
-.step{transition:transform .25s}.step:hover{transform:translateY(-6px) rotate(-.6deg)}
-.ticker{overflow:hidden;border-block:1px solid var(--line);background:#f2b705;padding:16px 0;transform:rotate(-1.2deg) scale(1.02)}
-.ticker div{display:flex;gap:44px;white-space:nowrap;font-family:Agu;font-size:1.5rem;color:#2a0a14;animation:tick 22s linear infinite;width:max-content}
-.ticker span{color:var(--burg)}
-@keyframes tick{to{transform:translateX(-50%)}}
-.arrow{width:74px;height:44px;stroke:var(--rose);fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;transform:rotate(8deg)}
-@media(max-width:860px){
- nav .links{display:none}
- .hero{padding-top:116px}.hero .wrap,.split,.band .wrap{grid-template-columns:1fr}
- .split.rev>.txt{order:0}.steps{grid-template-columns:1fr}
- section{padding:68px 0}
+@font-face{font-family:Agu;src:url(assets/agu.ttf);font-display:swap}
+@font-face{font-family:Archivo;src:url(assets/archivo.ttf);font-display:swap}
+:root{
+  --sand:#f0e7d8;
+  --ink:#2b1216;
+  --accent:#ff3d00;
+  --line:rgba(43,18,22,.22);
+  --line-light:rgba(240,231,216,.25);
 }
-</style></head><body>
-<nav><div class="wrap">
-<a href="#"><img src="assets/wordmark.png" alt="AfroTap"></a>
-<div class="links"><a href="#play">The game</a><a href="#features">Features</a><a href="#online">Online</a><a href="#beta">Beta</a></div>
-<a class="btn small" href="https://github.com/Aburosinzu/AfroTap-Beta/releases/download/v1.0/AfroTap-v1.0.apk">Download</a>
-</div></nav>
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--sand);color:var(--ink);font-family:'Helvetica Neue',Helvetica,Arial,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+::selection{background:var(--accent);color:var(--sand)}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+.wrap{max-width:1440px;margin:0 auto;padding:0 clamp(20px,5vw,72px)}
+.meta{font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:600}
+header{position:absolute;top:0;left:0;right:0;z-index:20}
+header .wrap{display:flex;align-items:center;justify-content:space-between;padding-top:26px;padding-bottom:26px}
+.logo{font-family:Agu,Archivo,sans-serif;font-size:22px;letter-spacing:.06em}
+.logo sup{font-size:10px;vertical-align:super}
+nav{display:flex;gap:34px}
+nav a{font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;opacity:.75}
+nav a:hover{opacity:1;color:var(--accent)}
+.btn{display:inline-flex;align-items:center;gap:10px;background:var(--accent);color:var(--sand);font-weight:700;font-size:15px;padding:16px 30px;border-radius:999px;transition:transform .25s ease,background .25s ease}
+.btn:hover{transform:translateY(-2px);background:var(--ink)}
+.btn.small{padding:11px 22px;font-size:13px}
+.quiet-link{font-weight:600;font-size:15px;border-bottom:1px solid var(--line);padding-bottom:3px}
+.quiet-link:hover{border-color:var(--accent);color:var(--accent)}
+.hero{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;padding-top:130px;overflow:hidden}
+.hero-meta{display:flex;justify-content:space-between;gap:20px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.hero h1{font-family:Archivo,'Helvetica Neue',sans-serif;font-weight:400;line-height:.92;letter-spacing:-.015em;font-size:clamp(64px,11.2vw,172px);white-space:nowrap;text-transform:uppercase;position:relative;margin-top:2vh}
+.hero h1 .l1{display:block;position:relative;z-index:1}
+.hero h1 .outline{color:transparent;-webkit-text-stroke:2.5px var(--ink)}
+.hero h1 .l2{display:block;position:relative;z-index:3;color:var(--accent)}
+.hero-disc{position:absolute;z-index:2;width:min(38vw,550px);aspect-ratio:1;right:clamp(0px,4vw,64px);top:22%;animation:spin 48s linear infinite;filter:drop-shadow(0 40px 60px rgba(43,18,22,.35))}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero-foot{display:flex;flex-wrap:wrap;gap:36px;align-items:flex-end;justify-content:space-between;padding:44px 0 40px;position:relative;z-index:4}
+.hero-foot p{max-width:430px;font-size:clamp(17px,1.6vw,20px);line-height:1.55;font-weight:500}
+.hero-cta{display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+.hero-strip{border-top:1px solid var(--line);padding:16px 0 22px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.hero-strip span{opacity:.65}
+.manifesto{padding:clamp(90px,13vw,180px) 0}
+.manifesto .meta{opacity:.55;margin-bottom:34px}
+.manifesto h2{font-family:Archivo,'Helvetica Neue',sans-serif;font-size:clamp(38px,6.2vw,92px);line-height:1.04;font-weight:800;letter-spacing:-.02em;max-width:1100px}
+.manifesto h2 em{font-family:Agu,Archivo,sans-serif;font-style:normal;font-weight:400;letter-spacing:.01em}
+.manifesto p{margin-top:38px;max-width:560px;font-size:18px;line-height:1.65;opacity:.8}
+.rows{padding-bottom:clamp(90px,12vw,160px)}
+.rows-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--ink);padding-bottom:16px}
+.rows-head h2{font-family:Agu,Archivo,sans-serif;font-weight:400;font-size:clamp(34px,4.5vw,60px);text-transform:uppercase}
+.row{display:grid;grid-template-columns:90px 1fr 1.2fr;gap:clamp(16px,4vw,64px);padding:42px 0;border-bottom:1px solid var(--line);align-items:start}
+.row .num{font-family:Agu,Archivo,sans-serif;font-size:26px;color:var(--accent)}
+.row h3{font-size:clamp(24px,2.6vw,36px);font-weight:800;letter-spacing:-.01em;line-height:1.12}
+.row p{font-size:17px;line-height:1.65;opacity:.8;max-width:520px}
+.shots{padding-bottom:clamp(90px,12vw,170px)}
+.shots h2{font-family:Archivo,'Helvetica Neue',sans-serif;font-size:clamp(38px,6vw,88px);font-weight:800;letter-spacing:-.02em;line-height:1.02;max-width:900px}
+.shots h2 em{font-family:Agu,Archivo,sans-serif;font-style:normal;font-weight:400}
+.shot-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(18px,3.5vw,52px);margin-top:70px;align-items:start}
+.shot:nth-child(2){margin-top:90px}
+.shot:nth-child(3){margin-top:180px}
+.phone{border:1px solid var(--ink);border-radius:38px;padding:10px;background:var(--ink);box-shadow:0 34px 60px rgba(43,18,22,.28)}
+.phone img{border-radius:29px;width:100%}
+.shot figcaption{display:flex;justify-content:space-between;margin-top:18px}
+.shot figcaption b{font-size:15px}
+.shot figcaption span{opacity:.55;font-size:13px}
+.dark{background:var(--ink);color:var(--sand);padding:clamp(90px,12vw,170px) 0}
+.dark .meta{opacity:.55}
+.dark h2{font-family:Archivo,'Helvetica Neue',sans-serif;letter-spacing:-.015em;font-weight:400;text-transform:uppercase;font-size:clamp(58px,10vw,156px);line-height:.92;margin:26px 0 40px}
+.dark h2 .accent{color:var(--accent)}
+.dark-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(24px,4vw,64px);border-top:1px solid var(--line-light);padding-top:44px}
+.dark-cols h3{font-size:21px;font-weight:800;margin-bottom:12px}
+.dark-cols p{line-height:1.65;opacity:.78;font-size:16px}
+.tour{margin-top:80px;border-top:1px solid var(--line-light);padding-top:26px;display:flex;flex-wrap:wrap;gap:14px 26px;align-items:baseline}
+.tour .meta{opacity:.55;margin-right:10px}
+.tour span{font-family:Agu,Archivo,sans-serif;font-size:clamp(18px,2.2vw,28px);text-transform:uppercase;opacity:.9}
+.tour i{color:var(--accent);font-style:normal}
+.beta{padding:clamp(100px,14vw,190px) 0}
+.beta .meta{opacity:.55;margin-bottom:28px}
+.beta h2{font-family:Archivo,'Helvetica Neue',sans-serif;font-size:clamp(46px,8vw,124px);font-weight:800;letter-spacing:-.025em;line-height:.98;max-width:1000px}
+.beta h2 em{font-family:Agu,Archivo,sans-serif;font-style:normal;font-weight:400;color:var(--accent)}
+.beta p{margin:36px 0 44px;max-width:540px;font-size:18px;line-height:1.65;opacity:.82}
+.beta-links{display:flex;gap:34px;flex-wrap:wrap;align-items:center}
+footer{border-top:1px solid var(--line);padding:30px 0 40px}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center}
+footer .meta{opacity:.55}
+footer nav a{opacity:.65}
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.hero-disc{animation:none}.reveal{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+@media (max-width:820px){
+  nav.main{display:none}
+  .hero{padding-top:104px;justify-content:flex-start}
+  .hero-disc{width:66vw;right:-24vw;top:140px}
+  .hero h1{font-size:19vw;margin-top:26vw}
+  .hero-foot{padding:34px 0}
+  .row{grid-template-columns:52px 1fr}
+  .row p{grid-column:2}
+  .shot-grid{grid-template-columns:1fr 1fr}
+  .shot:nth-child(2){margin-top:56px}
+  .shot:nth-child(3){margin-top:0;grid-column:1/-1;max-width:62%;margin-left:auto}
+  .dark-cols{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="logo" href="#">AFROTAP<sup>®</sup></a>
+    <nav class="main">
+      <a href="#play">How it plays</a>
+      <a href="#online">Online</a>
+      <a href="#beta">Beta</a>
+      <a href="https://github.com/Aburosinzu/AfroTap-Beta">GitHub</a>
+    </nav>
+    <a class="btn small" href="https://github.com/Aburosinzu/AfroTap-Beta/releases/download/v1.0/AfroTap-v1.0.apk">Download</a>
+  </div>
+</header>
 
-<header class="hero"><div class="wrap">
-<div>
-<p class="eyebrow">Android public beta · 1.0</p>
-<h1>Your song.<br>Your lanes.<br><span class="scribble"><em>No mercy.</em><svg viewBox="0 0 200 20" preserveAspectRatio="none"><path d="M3 14 C60 4,140 18,197 8"/></svg></span></h1>
-<p class="lede">Pick any song you love. AfroTap builds the chart from the beat itself, then drops tiles down three lanes. One miss and the song don end — unless your fever shield catch you.</p>
-<div class="cta">
-<a class="btn" href="https://github.com/Aburosinzu/AfroTap-Beta/releases/download/v1.0/AfroTap-v1.0.apk">Download AfroTap 1.0</a>
-<a class="btn ghost" href="#play">Watch the lanes</a>
-</div>
-<svg class="arrow" viewBox="0 0 74 44"><path d="M4 6 C30 34,52 36,66 22 M56 16 L67 21 L61 32"/></svg><p class="meta"><b>Free</b> · Android · No ads · Play as guest, save your account when you're ready</p>
-</div>
-<div class="stage"><div class="rings"></div><div class="badge b1">ONE MISS = SONG DON END</div><div class="badge b2">FEVER SHIELD DEY</div>
-<div class="phone"><img src="assets/shot-home.jpg" alt="AfroTap home screen with song disc"></div>
-</div>
-</div></header>
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-meta meta">
+      <span>A rhythm game for Android</span>
+      <span>Public beta · v1.0</span>
+    </div>
+    <h1><span class="l1">Feel</span><span class="l1 outline">The</span><span class="l2">Ripple.</span></h1>
+    <img class="hero-disc" src="assets/disc.webp" alt="The AfroTap disc, spinning with your album art at its centre">
+    <div class="hero-foot">
+      <p>AfroTap turns the songs already on your phone into the game. Tap, hold and swipe through the music you actually listen to. One miss, and the song is over.</p>
+      <div class="hero-cta">
+        <a class="btn" href="https://github.com/Aburosinzu/AfroTap-Beta/releases/download/v1.0/AfroTap-v1.0.apk">Download the beta ↓</a>
+        <a class="quiet-link" href="#play">See how it plays</a>
+      </div>
+    </div>
+    <div class="hero-strip meta">
+      <span>Your songs. Your lanes.</span>
+      <span>Free while in beta</span>
+      <span>No account needed to start</span>
+    </div>
+  </div>
+</section>
 
-<div class="ticker"><div><p>TAP <span>✦</span> HOLD <span>✦</span> SWIPE <span>✦</span> FEVER <span>✦</span> DIAMOND PERFECT <span>✦</span> RACE YOUR FRIENDS <span>✦</span>&nbsp;</p><p>TAP <span>✦</span> HOLD <span>✦</span> SWIPE <span>✦</span> FEVER <span>✦</span> DIAMOND PERFECT <span>✦</span> RACE YOUR FRIENDS <span>✦</span>&nbsp;</p></div></div><section id="play"><div class="wrap">
-<p class="kicker">The game</p>
-<h2>The song na the level.</h2>
-<p class="sub">Bring a song from your phone or find one inside. AfroTap listens to the drums and the voice, then charts every hit worth tapping.</p>
-<div class="steps">
-<div class="step"><div class="n">1</div><h3>Choose your weapon</h3><p>Tutorial starts you with Falz, Davido, Asake or Wizkid. After that, your whole library is fair game.</p></div>
-<div class="step"><div class="n">2</div><h3>Tap. Hold. Swipe.</h3><p>Tiles fall, you answer. Long tile? Hold am. Arrow tile? Swipe where e point. String Perfects together and fever go rise.</p></div>
-<div class="step"><div class="n">3</div><h3>No gree for anybody</h3><p>Five stars first. Then Gold, Platinum, Diamond. Diamond Perfect na for the run wey no get single stain.</p></div>
-</div></div></section>
+<section class="manifesto">
+  <div class="wrap reveal">
+    <p class="meta">The idea</p>
+    <h2>No catalogue. No filler levels. <em>Your library</em> is the level.</h2>
+    <p>Most rhythm games hand you their playlist. AfroTap reads yours. Every track you own becomes a chart that follows the singing, the drums and the space between them — so the song you have loved for years can still catch you off guard.</p>
+  </div>
+</section>
 
-<section id="features" style="padding-top:0"><div class="wrap split">
-<div class="shot"><img src="assets/shot-missions.jpg" alt="AfroTap missions and daily chest"></div>
-<div class="txt">
-<p class="kicker">Daily groove</p>
-<h2>Tomorrow get im own reward.</h2>
-<ul class="feat">
-<li><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/></svg><div><b>Chest and streak</b><span>Show up daily, open your chest, keep the streak alive. Coins and cosmetics dey inside.</span></div></li>
-<li><svg viewBox="0 0 24 24"><path d="M4 20V9M10 20V4M16 20v-8M22 20H2"/></svg><div><b>Missions wey sabi you</b><span>Weekly and monthly missions built from how you actually play — not copy-paste tasks.</span></div></li>
-<li><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg><div><b>Season dey change</b><span>Harmattan Groove dey run now. When season change, store and missions change follow.</span></div></li>
-<li><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.6-9.3-9A5.4 5.4 0 0 1 12 6.2 5.4 5.4 0 0 1 21.3 12C19 16.4 12 21 12 21z"/></svg><div><b>Music DNA</b><span>The game reads your taste and names your rhythm personality. Wrapped cards wey you fit actually post.</span></div></li>
-</ul></div></div></section>
+<section class="rows" id="play">
+  <div class="wrap">
+    <div class="rows-head reveal">
+      <h2>How it plays</h2>
+      <span class="meta">Three rules</span>
+    </div>
+    <div class="row reveal">
+      <span class="num">01</span>
+      <h3>Pick a song you own</h3>
+      <p>Add music from your phone, or find new songs inside the app. AfroTap studies the track and builds the chart around the voice — talk-rap, ballad or full party record, each one plays differently.</p>
+    </div>
+    <div class="row reveal">
+      <span class="num">02</span>
+      <h3>Play it with both thumbs</h3>
+      <p>Tiles fall on the beat. Tap them, hold the long ones, swipe where the melody turns. The combo counts every clean hit, and the fever bar fills while you stay perfect.</p>
+    </div>
+    <div class="row reveal">
+      <span class="num">03</span>
+      <h3>One miss ends it</h3>
+      <p>There is no health bar to hide behind. A full fever bar earns you a shield — one mistake, forgiven. After that, you are on your own until the chorus lets you breathe.</p>
+    </div>
+  </div>
+</section>
 
-<section id="online" style="padding-top:0"><div class="wrap split rev">
-<div class="shot"><img src="assets/shot-online.jpg" alt="AfroTap friend profile with challenge and race"></div>
-<div class="txt">
-<p class="kicker">Online</p>
-<h2>Your friend say e sabi pass you?</h2>
-<ul class="feat">
-<li><svg viewBox="0 0 24 24"><path d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg><div><b>Live room races</b><span>Same song, same chart, one countdown. No excuse — highest score carry the day.</span></div></li>
-<li><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 15.3c1.6.7 2.7 2.2 3 4.7"/></svg><div><b>Friends &amp; challenges</b><span>Add friends with a code, send a challenge like TAP-7K4M9Q, get alert when somebody break your score.</span></div></li>
-<li><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><div><b>Boards and tournaments</b><span>Every song get im own board. Friends board separate. One tournament song every week.</span></div></li>
-<li><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><div><b>Your progress no go lost</b><span>Save with Google or email. Change phone, sign in, your stars and coins don return.</span></div></li>
-</ul></div></div></section>
+<section class="shots">
+  <div class="wrap">
+    <h2 class="reveal">Built like a record.<br><em>Played like a sport.</em></h2>
+    <div class="shot-grid">
+      <figure class="shot reveal">
+        <div class="phone"><img src="assets/shot-home.jpg" alt="AfroTap home screen with the spinning disc"></div>
+        <figcaption><b>Home</b><span>Your disc, your colours</span></figcaption>
+      </figure>
+      <figure class="shot reveal">
+        <div class="phone"><img src="assets/shot-missions.jpg" alt="AfroTap missions screen"></div>
+        <figcaption><b>Missions</b><span>A reason to return daily</span></figcaption>
+      </figure>
+      <figure class="shot reveal">
+        <div class="phone"><img src="assets/shot-online.jpg" alt="AfroTap online profile screen"></div>
+        <figcaption><b>Online</b><span>Friends, medals, bragging rights</span></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
 
-<div class="band"><section style="padding:72px 0"><div class="wrap">
-<div><p class="kicker">Made for here</p>
-<h2>Ile-Ife to The O2, step by step.</h2>
-<p class="sub">Built in Nigeria with Kotlin and Jetpack Compose. Dress your profile with avatars to collect, banners, discs and cassettes, then climb the tour venue by venue.</p></div>
-<div class="stats">
-<div class="stat"><b>37</b><span>venues to climb</span></div>
-<div class="stat"><b>30</b><span>avatars to collect</span></div>
-<div class="stat"><b>1</b><span>miss — song don end</span></div>
-</div></div></section></div>
+<section class="dark" id="online">
+  <div class="wrap">
+    <p class="meta reveal">Online</p>
+    <h2 class="reveal">Race<br><span class="accent">somebody.</span></h2>
+    <div class="dark-cols">
+      <div class="reveal">
+        <h3>Live rooms</h3>
+        <p>Open a room, send the code, and play the same song at the same second. You watch their score climb while yours is on the line.</p>
+      </div>
+      <div class="reveal">
+        <h3>Challenges</h3>
+        <p>Beat a song, send the challenge. Your friend gets your score, your medal and one job: do better. They will hear about it either way.</p>
+      </div>
+      <div class="reveal">
+        <h3>Your name travels</h3>
+        <p>Sign in once and your stars, medals, coins and friends follow you to any phone. Clear the app, change the phone — your history stays.</p>
+      </div>
+    </div>
+    <div class="tour reveal">
+      <span class="meta">The Tour</span>
+      <span>Ile-Ife</span><i>→</i><span>Lagos</span><i>→</i><span>Accra</span><i>→</i><span>London</span><i>→</i><span>The O2</span>
+    </div>
+  </div>
+</section>
 
-<section id="beta" class="beta"><div class="wrap">
-<p class="kicker">Public beta</p>
-<h2>Download am. Play am. Tell us wetin you see.</h2>
-<p class="sub">AfroTap 1.0 beta don land for Android. If e sweet you, tell us. If e pain you, tell us louder — na your feedback go shape 1.1, ranked matches included.</p>
-<div class="cta">
-<a class="btn" href="https://github.com/Aburosinzu/AfroTap-Beta/releases/download/v1.0/AfroTap-v1.0.apk">Download the APK</a>
-<a class="btn ghost" href="https://github.com/Aburosinzu/AfroTap-Beta/issues/new/choose">Give feedback</a>
-<a class="btn ghost" href="https://github.com/Aburosinzu/AfroTap-Beta/discussions">Discussions</a>
-</div>
-<p class="meta">Download, allow install if Android ask, open am. Na so e simple.</p>
-</div></section>
+<section class="beta" id="beta">
+  <div class="wrap reveal">
+    <p class="meta">Public beta · Android</p>
+    <h2>Play it before<br>it is <em>finished.</em></h2>
+    <p>Version 1.0 is out in the open. Download it, run your favourite song through it, and tell us where it sings and where it stumbles. The sharpest feedback shapes the next release.</p>
+    <div class="beta-links">
+      <a class="btn" href="https://github.com/Aburosinzu/AfroTap-Beta/releases/download/v1.0/AfroTap-v1.0.apk">Download AfroTap 1.0 ↓</a>
+      <a class="quiet-link" href="https://github.com/Aburosinzu/AfroTap-Beta/discussions">Join the discussion</a>
+      <a class="quiet-link" href="https://github.com/Aburosinzu/AfroTap-Beta/issues/new/choose">Report a bug</a>
+    </div>
+  </div>
+</section>
 
-<footer><div class="wrap">
-<span>AfroTap © Aburosinzu · Feel the ripple</span>
-<span><a href="privacy.html">Privacy</a> · <a href="https://github.com/Aburosinzu/AfroTap-Beta">GitHub</a> · Icons by game-icons.net (CC BY 3.0)</span>
-</div></footer>
-</body></html>
+<footer>
+  <div class="wrap">
+    <span class="logo">AFROTAP<sup>®</sup></span>
+    <nav>
+      <a href="https://github.com/Aburosinzu/AfroTap-Beta">GitHub</a>
+      <a href="https://github.com/Aburosinzu/AfroTap-Beta/discussions">Discussions</a>
+      <a href="privacy.html">Privacy</a>
+    </nav>
+    <span class="meta">Icons by game-icons.net · CC BY 3.0</span>
+  </div>
+</footer>
+
+<script>
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>
