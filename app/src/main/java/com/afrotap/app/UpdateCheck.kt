@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import org.json.JSONObject
 import java.net.HttpURLConnection
+import java.io.File
 import java.net.URL
 
 /** A newer public release found on GitHub. */
@@ -72,6 +73,43 @@ object UpdateCheck {
         val url = apk?.takeIf { it.isNotEmpty() } ?: notes
         if (url.isEmpty()) return null
         return AppUpdate(tag, url, notes)
+    }
+
+    /**
+     * Download the release APK inside the app. Blocking; call
+     * from IO. [onProgress] receives 0f..1f, or -1f when the
+     * server sends no length. Returns the finished APK file in
+     * cache/updates, ready for the Android install prompt.
+     * A partial file is never returned.
+     */
+    fun download(ctx: Context, update: AppUpdate,
+                 onProgress: (Float) -> Unit): File {
+        val dir = File(ctx.cacheDir, "updates").apply { mkdirs() }
+        val out = File(dir, "AfroTap-v${update.version}.apk")
+        val part = File(dir, out.name + ".part")
+        part.delete()
+        val c = URL(update.downloadUrl).openConnection() as HttpURLConnection
+        c.connectTimeout = 10000; c.readTimeout = 30000
+        c.setRequestProperty("User-Agent", "AfroTap-Android")
+        check(c.responseCode in 200..299) { "Download failed (${c.responseCode})" }
+        val total = c.contentLengthLong
+        var done = 0L
+        c.inputStream.use { input ->
+            part.outputStream().use { output ->
+                val buf = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    output.write(buf, 0, n); done += n
+                    onProgress(if (total > 0) done.toFloat() / total else -1f)
+                }
+            }
+        }
+        check(done > 0 && (total <= 0 || done == total)) { "Download incomplete" }
+        out.delete()
+        check(part.renameTo(out)) { "Could not save update" }
+        onProgress(1f)
+        return out
     }
 
     fun snooze(sp: SharedPreferences, version: String) {

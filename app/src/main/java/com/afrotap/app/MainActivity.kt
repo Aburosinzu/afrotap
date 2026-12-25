@@ -618,6 +618,35 @@ fun listSongs(c: Context): List<File> =
     // once a day, silent on failure. The prompt waits behind
     // calibration / Save account / tutorial, never over gameplay.
     var appUpdate by remember { mutableStateOf<AppUpdate?>(null) }
+    var updateProgress by remember { mutableStateOf<Float?>(null) }
+    var updateFile by remember { mutableStateOf<File?>(null) }
+    var updateError by remember { mutableStateOf("") }
+    var updateJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    fun installUpdate(file: File) {
+        // Android install prompt, in-app. If installs from
+        // AfroTap are not allowed yet, Android sends the player
+        // to that setting; the downloaded file stays ready and
+        // the button becomes Install.
+        if (android.os.Build.VERSION.SDK_INT >= 26 &&
+            !ctx.packageManager.canRequestPackageInstalls()) {
+            runCatching {
+                ctx.startActivity(android.content.Intent(
+                    android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + ctx.packageName)))
+            }.onFailure { updateError = "Allow installs from AfroTap in Settings" }
+            return
+        }
+        val uri = androidx.core.content.FileProvider.getUriForFile(
+            ctx, "com.afrotap.app.fileprovider", file)
+        runCatching {
+            ctx.startActivity(android.content.Intent(
+                android.content.Intent.ACTION_VIEW).apply {
+                setDataAndType(uri,
+                    "application/vnd.android.package-archive")
+                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            })
+        }.onFailure { updateError = "Could not open installer" }
+    }
     LaunchedEffect(Unit) {
         appUpdate = withContext(Dispatchers.IO) {
             runCatching { UpdateCheck.fetch(ctx, sp) }.getOrNull()
@@ -1757,7 +1786,10 @@ fun listSongs(c: Context): List<File> =
             if (!showCalibrationIntro && !calibratingFirstRun &&
                 !showSavePrompt && !showTutorialPick && busy.isEmpty() &&
                 screen == "home") GameDialog(onDismiss = {
-                UpdateCheck.snooze(sp, update.version); appUpdate = null
+                if (updateProgress == null) {
+                    UpdateCheck.snooze(sp, update.version)
+                    appUpdate = null; updateFile = null; updateError = ""
+                }
             }) {
                 Text("UPDATE AVAILABLE", color = Mat.Cream,
                     fontFamily = Display, fontWeight = FontWeight.Bold,
@@ -1766,22 +1798,67 @@ fun listSongs(c: Context): List<File> =
                     "${UpdateCheck.currentVersion(ctx)}.",
                     color = Mat.Cream.copy(alpha = .85f), fontSize = 14.sp,
                     modifier = Modifier.padding(top = 8.dp))
+                val progress = updateProgress
+                if (progress != null) {
+                    Spacer(Modifier.height(16.dp))
+                    Box(Modifier.fillMaxWidth().height(10.dp)
+                        .clip(RoundedCornerShape(99.dp))
+                        .background(Mat.Cream.copy(alpha = .18f))) {
+                        Box(Modifier.fillMaxHeight()
+                            .fillMaxWidth(if (progress < 0f) .15f
+                                else progress.coerceIn(0f, 1f))
+                            .clip(RoundedCornerShape(99.dp))
+                            .background(Mat.Gold))
+                    }
+                    Text(if (progress < 0f) "Downloading…"
+                        else "Downloading… ${(progress * 100).roundToInt()}%",
+                        color = Mat.Cream.copy(alpha = .85f),
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(top = 8.dp))
+                }
+                if (updateError.isNotEmpty()) Text(updateError,
+                    color = Mat.Rose, fontSize = 13.sp,
+                    modifier = Modifier.padding(top = 8.dp))
                 Spacer(Modifier.height(18.dp))
-                GameButton("Download update", Modifier.fillMaxWidth(),
-                    iconKind = "plus") {
-                    runCatching {
-                        ctx.startActivity(android.content.Intent(
-                            android.content.Intent.ACTION_VIEW,
-                            Uri.parse(update.downloadUrl)))
-                    }.onFailure { notice = "Could not open browser" }
-                    UpdateCheck.snooze(sp, update.version)
-                    appUpdate = null
+                val ready = updateFile
+                GameButton(when {
+                        ready != null -> "Install update"
+                        progress != null -> "Downloading…"
+                        updateError.isNotEmpty() -> "Try again"
+                        else -> "Download update"
+                    }, Modifier.fillMaxWidth(), iconKind = "plus",
+                    enabled = progress == null) {
+                    if (ready != null) installUpdate(ready)
+                    else {
+                        updateError = ""; updateProgress = 0f
+                        updateJob = scope.launch {
+                            try {
+                                val file = withContext(Dispatchers.IO) {
+                                    UpdateCheck.download(ctx, update) { p ->
+                                        scope.launch { updateProgress = p }
+                                    }
+                                }
+                                updateFile = file; updateProgress = null
+                                installUpdate(file)
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                updateProgress = null
+                            } catch (e: Exception) {
+                                updateProgress = null
+                                updateError = "Download failed. Check connection and try again."
+                            }
+                        }
+                    }
                 }
                 Spacer(Modifier.height(10.dp))
-                GameButton("Later", Modifier.fillMaxWidth(),
+                GameButton(if (progress != null) "Cancel download" else "Later",
+                    Modifier.fillMaxWidth(),
                     color = Mat.PanelHi, textColor = Mat.Cream) {
-                    UpdateCheck.snooze(sp, update.version)
-                    appUpdate = null
+                    if (progress != null) {
+                        updateJob?.cancel(); updateProgress = null
+                    } else {
+                        UpdateCheck.snooze(sp, update.version)
+                        appUpdate = null; updateFile = null; updateError = ""
+                    }
                 }
             }
         }

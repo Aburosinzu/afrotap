@@ -6,7 +6,8 @@ Download `AfroTap-v1.0.2.apk` below and install it on Android
 **New in 1.0.2**
 
 - The app now checks GitHub for updates and prompts you when a
-  newer AfroTap is out, with a direct download. No more hunting
+  newer AfroTap is out, downloads it in-app and opens the
+  Android install prompt. No more hunting
   for the latest APK.
 - First run starts with calibration, then your tutorial song.
 - Trophy Decor sits behind its real star gates.

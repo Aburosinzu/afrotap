@@ -2,7 +2,7 @@
 
 - In-app update check: once a day the app asks GitHub for the
   latest AfroTap release and, if it is newer than the installed
-  version, prompts with a direct APK download. Later snoozes
+  version, downloads the APK in-app with progress, then opens the Android install prompt. Later snoozes
   that version for a day. The check is silent offline and never
   interrupts calibration, sign-in, the tutorial or gameplay.
 - Includes 1.0.1: first-run calibration before the tutorial,
