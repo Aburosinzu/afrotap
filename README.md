@@ -1,62 +1,44 @@
-# AfroTap
+# AfroTap — Feel the Ripple 🎵
 
-Native Android rhythm game (Kotlin / Jetpack Compose). Tap, hold
-and swipe tiles to the beat of songs from your phone, or find
-songs in the app. One miss ends the song — fill the fever bar
-and its shield absorbs one miss.
+![AfroTap](docs/assets/banner.jpg)
 
-## Download the beta (Android)
+**Native Android rhythm game** (Kotlin / Jetpack Compose). Tap, hold and swipe tiles to the beat of Afrobeats — and your own songs. One miss ends the song; fill the fever bar and its shield absorbs one miss.
 
-1. Open **Releases** on this repository.
-2. Download `AfroTap-v1.0.apk` from the latest release.
-3. Install it (Android may ask you to allow installs from your
-   browser/file app).
-4. First open: save your account with Google/email or skip as
-   guest, pick a first song, and the tutorial teaches you while
-   it plays.
+## ⬇️ Download
 
-Note: this public beta is signed with a new key, so it will not
-install over older private test builds. Uninstall the old build
-first if Android refuses; signing in restores your account,
-scores, stars and coins. Songs on the phone may need to be
-re-added or re-downloaded.
+### [Download AfroTap 1.0 APK](https://github.com/Aburosinzu/AfroTap-Beta/releases/download/v1.0/AfroTap-v1.0.apk)
+
+Android public beta · [Website](https://aburosinzu.github.io/AfroTap-Beta/) · [All releases](https://github.com/Aburosinzu/AfroTap-Beta/releases)
+
+1. Download `AfroTap-v1.0.apk` and install (allow installs from your browser/file app if asked).
+2. First open: save your account with Google/email or skip as guest.
+3. Pick a first song — the tutorial teaches you while it plays.
+
+> Signed with a new key: it will not install over older private test builds. Uninstall the old build first; signing in restores account, scores, stars and coins.
+
+## Features
+
+- 🎵 **Your songs, your chart** — import from your phone or find songs in-app; charts are built from the music
+- 🔥 **Fever & shield** — Perfect streaks fill the bar; a full bar absorbs one miss
+- 🏅 **Stars & medals** — five stars, then Gold → Platinum → Diamond → Diamond Perfect
+- ⚔️ **Online** — live room races, friend challenges (`TAP-XXXXXX` codes), leaderboards, tournaments
+- 🎨 **Style** — avatars, banners, discs, cassettes, themed sets, combo effects on the letters themselves
+- 🧬 **Music DNA & Wrapped** — rhythm personality, top artists, share cards
+- 🗺️ **Tour** — Ile-Ife to The O2, 37 stops
+- ♿ **One-hand mode** for accessibility
 
 ## Feedback
 
-This is a public beta — feedback is the point. Please open a
-GitHub **Issue** with:
-
-- your phone model and Android version,
-- what you were doing (song, screen, online/race or solo),
-- what happened vs what you expected,
-- a screenshot or screen recording if you can,
-- for crashes: Settings → Last crash → Share crash log, and
-  paste/attach it.
-
-Feature ideas are welcome as Issues too. Please search existing
-Issues first so duplicates can join one thread.
+This beta exists for feedback: [open an issue](https://github.com/Aburosinzu/AfroTap-Beta/issues/new/choose) (phone model, Android version, song/screen, screenshot if you can; crashes: Settings → Last crash → Share) or join [Discussions](https://github.com/Aburosinzu/AfroTap-Beta/discussions).
 
 ## Build from source
-
-Clone and open in Android Studio, or:
 
 ```bash
 ./gradlew assembleDebug
 ```
 
-Release signing is read from environment variables
-(`AFROTAP_KEYSTORE`, `AFROTAP_KEYSTORE_PASSWORD`,
-`AFROTAP_KEY_ALIAS`, `AFROTAP_KEY_PASSWORD`) — no keystore or
-password lives in this repository. GitHub Actions builds
-`AfroTap-v1.0.apk` on every push and attaches it to tagged
-releases. Until the release-signing secrets are configured in
-the repository settings, Actions signs with an ephemeral runner
-key: the APK installs, but a later properly signed build will
-not install over it (uninstall first; sign-in restores progress).
+Release signing is read from environment variables (`AFROTAP_KEYSTORE`, `AFROTAP_KEYSTORE_PASSWORD`, `AFROTAP_KEY_ALIAS`, `AFROTAP_KEY_PASSWORD`) — no keystore lives in this repo. GitHub Actions builds the APK on push and attaches it to tagged releases.
 
 ## Credits
 
-Icons from game-icons.net (CC BY 3.0) — see `ICON_CREDITS.md`.
-Sounds/textures: Kenney and ambientCG (CC0) — see
-`ELEMENT_CREDITS.md`. Agu Display font under OFL — see
-`AGU_DISPLAY_OFL.txt`. Deep analysis: Spleeter by Deezer (MIT).
+Icons game-icons.net (CC BY 3.0, `ICON_CREDITS.md`) · Sounds/textures Kenney & ambientCG CC0 (`ELEMENT_CREDITS.md`) · Agu Display OFL · Spleeter by Deezer (MIT).
