@@ -1,9 +1,9 @@
-# AfroTap 1.1.0 — public beta
+# AfroTap 1.0.4 — public beta
 
-Download `AfroTap-v1.1.0.apk` below and install it on Android.
+Download `AfroTap-v1.0.4.apk` below and install it on Android.
 It installs over 1.0.x.
 
-**New in 1.1.0**
+**New in 1.0.4**
 
 - Beatstar judgement: Perfect+ / Perfect / Great / Too Early /
   Too Late / Missed. Tap a tile anywhere on the rack — top
