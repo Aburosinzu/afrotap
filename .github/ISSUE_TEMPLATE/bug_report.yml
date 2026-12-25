@@ -1,0 +1,21 @@
+name: Bug report
+description: Something broke
+labels: [bug]
+body:
+  - type: input
+    id: phone
+    attributes: {label: Phone model + Android version}
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes: {label: AfroTap version}
+  - type: textarea
+    id: what
+    attributes: {label: What happened, placeholder: "Song, screen, solo/online/race..."}
+    validations: {required: true}
+  - type: textarea
+    id: expected
+    attributes: {label: What you expected}
+  - type: textarea
+    id: crash
+    attributes: {label: Crash log (Settings → Last crash → Share), if any}
