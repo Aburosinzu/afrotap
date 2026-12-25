@@ -1,0 +1,11 @@
+name: Feedback / idea
+description: Feature idea or general feedback
+labels: [feedback]
+body:
+  - type: textarea
+    id: idea
+    attributes: {label: Your idea or feedback}
+    validations: {required: true}
+  - type: textarea
+    id: why
+    attributes: {label: Why it matters}
