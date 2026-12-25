@@ -1,16 +1,15 @@
-# AfroTap 1.0.2 — public beta
+# AfroTap 1.0.3 — public beta
 
-Download `AfroTap-v1.0.2.apk` below and install it on Android
-(arm64). It installs over 1.0 / 1.0.1.
+Download `AfroTap-v1.0.3.apk` below and install it on Android.
+It installs over 1.0 / 1.0.1 / 1.0.2.
 
-**New in 1.0.2**
+**New in 1.0.3**
 
-- The app now checks GitHub for updates and prompts you when a
-  newer AfroTap is out, downloads it in-app and opens the
-  Android install prompt. No more hunting
-  for the latest APK.
-- First run starts with calibration, then your tutorial song.
-- Trophy Decor sits behind its real star gates.
+- Universal APK: arm64, 32-bit ARM (armeabi-v7a) and x86_64
+  in one file, so older 32-bit phones no longer get
+  "CPU not compatible".
+- First-run calibration prompt is now just the title and
+  one line.
 
 **Feedback**
 

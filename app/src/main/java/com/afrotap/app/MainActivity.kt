@@ -1736,14 +1736,8 @@ fun listSongs(c: Context): List<File> =
             Text("FIRST, LET'S CALIBRATE", color = Mat.Cream,
                 fontFamily = Display, fontWeight = FontWeight.Bold,
                 fontSize = 21.sp, letterSpacing = 1.sp)
-            Text("Every phone plays sound at a slightly different " +
-                "time. Tap along to 24 clicks and AfroTap will line " +
-                "the tiles up with what you actually hear.",
+            Text("Tap along to 24 clicks.",
                 color = Mat.Cream.copy(alpha = .85f), fontSize = 14.sp,
-                modifier = Modifier.padding(top = 8.dp))
-            Text("Use the speaker or headphones you will play with. " +
-                "You can redo this any time in Settings.",
-                color = Mat.Cream.copy(alpha = .7f), fontSize = 13.sp,
                 modifier = Modifier.padding(top = 8.dp))
             Spacer(Modifier.height(18.dp))
             GameButton("Calibrate now", Modifier.fillMaxWidth(),

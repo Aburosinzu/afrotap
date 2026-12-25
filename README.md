@@ -2,16 +2,16 @@
 
 ![AfroTap](docs/assets/banner.jpg)
 
-**Native Android rhythm game** (Kotlin / Jetpack Compose). Tap, hold and swipe tiles to the beat of Afrobeats — and your own songs. One miss ends the song; fill the fever bar and its shield absorbs one miss.
+**Native Android rhythm game** (Kotlin / Jetpack Compose). Tap, hold and swipe tiles to the beat of Afrobeats — and your own songs. Fill the fever bar and its shield absorbs one miss.
 
 ## ⬇️ Download
 
-### [Download AfroTap 1.0.2 APK](https://github.com/aburosinzu/afrotap/releases/download/v1.0.2/AfroTap-v1.0.2.apk)
+### [Download AfroTap 1.0.3 APK](https://github.com/aburosinzu/afrotap/releases/download/v1.0.3/AfroTap-v1.0.3.apk)
 
 Android public beta · [Website](https://aburosinzu.github.io/afrotap/) · [All releases](https://github.com/aburosinzu/afrotap/releases)
 
-1. Download `AfroTap-v1.0.2.apk` and install (allow installs from your browser/file app if asked).
-2. First open: save your account with Google/email or skip as guest.
+1. Download `AfroTap-v1.0.3.apk` and install (allow installs from your browser/file app if asked). One universal APK: arm64, 32-bit ARM and x86_64 phones/emulators.
+2. First open: calibrate your audio, then save your account with Google/email or skip as guest.
 3. Pick a first song — the tutorial teaches you while it plays.
 
 > Signed with a new key: it will not install over older private test builds. Uninstall the old build first; signing in restores account, scores, stars and coins.
