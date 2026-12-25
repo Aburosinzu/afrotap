@@ -106,7 +106,7 @@ fun v41BestMedal(sp: SharedPreferences): Int {
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 MedalIcon(medal, 30.dp)
                 Text("%,d".format(countOf(medal)), color = Mat.Cream,
-                    fontFamily = Display, fontWeight = FontWeight.Bold,
+                    fontFamily = Display, fontWeight = FontWeight.SemiBold,
                     fontSize = 17.sp, modifier = Modifier.padding(top = 5.dp))
             }
         }
@@ -230,7 +230,7 @@ fun setTrophyDecor(sp: SharedPreferences, id: Int) {
                         ChunkyIcon(def.icon, Color(0xFF3A0A17), 34.dp)
                     }
                     Text(def.name, color = Mat.Cream, fontFamily = Display,
-                        fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold, fontSize = 18.sp,
                         textAlign = TextAlign.Center, maxLines = 2,
                         modifier = Modifier.padding(top = 10.dp))
                     Text(Ach.labelOf(def, slot.second),
@@ -243,7 +243,7 @@ fun setTrophyDecor(sp: SharedPreferences, id: Int) {
                 } else {
                     ChunkyIcon("trophy", Mat.Cream.copy(alpha = .5f), 40.dp)
                     Text("Empty slot", color = Mat.Cream, fontFamily = Display,
-                        fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold, fontSize = 18.sp,
                         modifier = Modifier.padding(top = 10.dp))
                 }
                 if (onEdit != null) {
@@ -459,7 +459,7 @@ fun equipThemedSet(sp: SharedPreferences, s: ThemedSet, stars: Int) {
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 ChunkyIcon(s.icon, s.color, 44.dp)
                 Text(s.name, color = Mat.Cream, fontFamily = Display,
-                    fontWeight = FontWeight.Bold, fontSize = 19.sp,
+                    fontWeight = FontWeight.SemiBold, fontSize = 19.sp,
                     textAlign = TextAlign.Center, maxLines = 2,
                     modifier = Modifier.padding(top = 8.dp))
                 Text(themedPartNames(s).joinToString("  ·  "),

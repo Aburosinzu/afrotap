@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.*
 
-val paint = android.graphics.Paint().apply { isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER; isFakeBoldText = true }
+val paint = android.graphics.Paint().apply { isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER; isFakeBoldText = false }
 fun DrawScope.text(s: String, x: Float, y: Float, size: Float, c: Color, spacing: Float = 0f) { paint.typeface = null; paint.textSize = size; paint.color = c.toArgb(); paint.letterSpacing = spacing; drawContext.canvas.nativeCanvas.drawText(s, x, y, paint) }
 /** Agu Display canvas text; falls back to default face pre-API 26. */
 fun DrawScope.textAgu(s: String, x: Float, y: Float, size: Float, c: Color, spacing: Float = 0f) {
@@ -33,13 +33,13 @@ fun stageLabel(st: List<Double>, T: Double): String { val i = stageAt(st, T); re
 fun judgeColor(t: String): Color = if (Mat.light) when {
     t.startsWith("Perfect") -> Color(0xFF0B8A4B)
     t.startsWith("Great") -> Color(0xFF0B6FA8)
-    t.startsWith("Ok") -> Color(0xFFA86E00)
+    t.startsWith("Too") -> Color(0xFFA86E00)
     t.startsWith("SHIELD") -> Color(0xFF0B7E99)
     else -> Color(0xFFD92B2B)
 } else when {
     t.startsWith("Perfect") -> Color(0xFF5CFF9D)
     t.startsWith("Great") -> Color(0xFF6FD8FF)
-    t.startsWith("Ok") -> Color(0xFFFFD166)
+    t.startsWith("Too") -> Color(0xFFFFD166)
     t.startsWith("SHIELD") -> Color(0xFF7FE7FF)
     else -> Color(0xFFFF5C5C)
 }
@@ -604,7 +604,8 @@ fun DrawScope.drawGame(g: Game, a: Analysis, th: Th) {
     }
     for (n in g.notes.asReversed()) {
         if (n.done) continue // already-played notes are never drawn as empty/ghost tiles (V25)
-        val tau = ((n.t - T) / LEAD).toFloat(); val stay = n.held || (n.again && !n.done && tau < 0f); if (!stay && (tau > 1.1f || tau < -.27f)) continue
+        val tau = ((n.t - T) / LEAD).toFloat(); val tailTau = ((n.t + n.dur - T) / LEAD).toFloat()
+        val stay = n.held || (n.again && !n.done && tau < 0f); if (!stay && (tau > 1.1f || tailTau < -.27f)) continue
         val ta = if (stay) 0f else tau; val s = sOf(ta); val y = yOf(ta); val cx = xAt(n.lane + .5f, s)
         val w = laneW * s * .88f; val h = w * .74f; val al = ((1.1f - ta) / .2f).coerceIn(0f, 1f)
         if (n.dur > 0) {
@@ -748,13 +749,13 @@ fun DrawScope.drawGame(g: Game, a: Analysis, th: Th) {
         // orbit crosses around the word are gone. Sizes step down
         // with the compact HUD; Perfect still performs most.
         when (parts[0]) {
-            "Perfect" -> letterWord(word, W / 2, bany, 76f, col,
+            "Perfect+", "Perfect" -> letterWord(word, W / 2, bany, 76f, col,
                 ageMs, fade, V13Render.judge, light, 1f)
             "Great" -> letterWord(word, W / 2, bany, 64f, col,
                 ageMs, fade, V13Render.judge, light, .6f)
-            "Ok" -> letterWord(word, W / 2, bany, 54f, col,
+            "Too Early", "Too Late" -> letterWord(word, W / 2, bany, 54f, col,
                 ageMs, fade * .95f, V13Render.judge, light, .3f)
-            "Miss" -> letterWord(word, W / 2, bany, 68f, col,
+            "Missed" -> letterWord(word, W / 2, bany, 68f, col,
                 ageMs, fade, V13Render.judge, light, -.8f)
             // SHIELD READY / SHIELDED: a rise, never miss jitter
             else -> letterWord(word, W / 2, bany, 56f, col,

@@ -512,7 +512,7 @@ private fun Modifier.drawGlassSurface(color: Color, radius: Dp, pressed: Float, 
         modifier.graphicsLayer { rotationZ = tilt }
             .gameSurface(color, radius = Afro.Radius.Pill)
             .padding(horizontal = 11.dp, vertical = 5.dp)
-    ) { Text(text.uppercase(), color = onFace(color, textColor), fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.sp, maxLines = 1) }
+    ) { Text(text.uppercase(), color = onFace(color, textColor), fontFamily = Display, fontWeight = FontWeight.Medium, fontSize = 11.sp, letterSpacing = 1.sp, maxLines = 1) }
 }
 
 /** Soft progress track: white-alpha groove, Rose-to-white fill like the v15 XP bar. */

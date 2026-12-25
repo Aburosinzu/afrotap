@@ -44,8 +44,7 @@ object UpdateCheck {
     /** Blocking; call from IO. Null = no update or check failed. */
     fun fetch(ctx: Context, sp: SharedPreferences): AppUpdate? {
         val now = System.currentTimeMillis()
-        if (now - sp.getLong("update_checked_at", 0L) < DAY_MS) return null
-        sp.edit().putLong("update_checked_at", now).apply()
+        sp.edit().putLong("update_checked_at", now).apply() // check on every open; Later still snoozes
         val body = runCatching {
             val c = URL(LATEST).openConnection() as HttpURLConnection
             c.connectTimeout = 6000; c.readTimeout = 6000

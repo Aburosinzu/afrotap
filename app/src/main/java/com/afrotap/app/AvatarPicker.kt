@@ -274,7 +274,7 @@ fun setBanner(sp: SharedPreferences, id: Int) {
             Box(Modifier.fillMaxWidth()) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                     ChunkyIcon("trophy", Mat.Gold, 44.dp)
-                    Text("SET COMPLETE", color = Mat.OnAccent, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 30.sp, modifier = Modifier.padding(top = 8.dp))
+                    Text("SET COMPLETE", color = Mat.OnAccent, fontFamily = Display, fontWeight = FontWeight.Medium, fontSize = 30.sp, modifier = Modifier.padding(top = 8.dp))
                     Text("${set.name} · 6/6", color = Mat.Rose, fontFamily = Display, fontSize = 14.sp, letterSpacing = 2.sp)
                     Image(painterResource(set.banner), null, Modifier.fillMaxWidth().padding(top = 16.dp).aspectRatio(3f).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
                     Text("${set.name} banner unlocked", color = Mat.OnAccent.copy(alpha = .85f), fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp, bottom = 14.dp))
@@ -349,7 +349,7 @@ fun setBanner(sp: SharedPreferences, id: Int) {
                     Spacer(Modifier.weight(1f))
                     Text(if (got == 6) "Banner unlocked" else "Complete for banner",
                         color = if (got == 6) AGold else ACream.copy(alpha = .7f), fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 7.dp))
+                        fontWeight = FontWeight.Medium, modifier = Modifier.padding(end = 7.dp))
                     Image(painterResource(set.banner), null,
                         Modifier.size(width = 54.dp, height = 18.dp).clip(RoundedCornerShape(6.dp)),
                         contentScale = ContentScale.Crop)
@@ -435,7 +435,7 @@ fun setBanner(sp: SharedPreferences, id: Int) {
                     }) {
                     Image(painterResource(set.banner), null, Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop)
-                    Text("${set.name} banner", color = ACream, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    Text("${set.name} banner", color = ACream, fontSize = 12.sp, fontWeight = FontWeight.Medium,
                         modifier = Modifier.align(Alignment.BottomStart).padding(10.dp)
                             .clip(CircleShape).background(Color(0xB314060B))
                             .padding(horizontal = 9.dp, vertical = 5.dp))
@@ -467,7 +467,7 @@ fun setBanner(sp: SharedPreferences, id: Int) {
                         Sfx.play("equip", .55f); ban = id; setBanner(sp, id); onChanged(av, ban)
                     }) {
                     BannerBackground(id, Modifier.fillMaxSize())
-                    Text("${g.name} banner", color = ACream, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    Text("${g.name} banner", color = ACream, fontSize = 12.sp, fontWeight = FontWeight.Medium,
                         modifier = Modifier.align(Alignment.BottomStart).padding(10.dp)
                             .clip(CircleShape).background(Color(0xB314060B))
                             .padding(horizontal = 9.dp, vertical = 5.dp))

@@ -134,7 +134,7 @@ class HistoryDb private constructor(c: Context) : SQLiteOpenHelper(c.application
         val now = System.currentTimeMillis()
         v.put("ts", now); v.put("day", today()); v.put("song", l.name); v.put("tier", l.tier)
         v.put("score", g.shown.toInt()); v.put("maxScore", l.max); v.put("pct", pct); v.put("stars", starsOf(pct, l.tier))
-        v.put("perfect", g.cnt[0]); v.put("great", g.cnt[1]); v.put("ok", g.cnt[2]); v.put("miss", g.cnt[3])
+        v.put("perfect", g.cnt[0]); v.put("great", g.cnt[1]); v.put("ok", g.cnt[2] + g.cnt[4]); v.put("miss", g.cnt[3])
         v.put("maxCombo", g.maxC); v.put("minHp", 0); v.put("fever", g.feverCount); v.put("swipes", g.flies.size)
         v.put("notes", l.notes.size); v.put("holds", l.notes.count { it.dur > 0.0 }); v.put("swipeNotes", l.notes.count { it.sw != 0 })
         v.put("early", t.early); v.put("late", t.late); v.put("meanMs", t.meanMs); v.put("sdMs", t.sdMs); v.put("hist", StatMath.histToString(t.bins))

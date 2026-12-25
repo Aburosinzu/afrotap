@@ -67,7 +67,7 @@ object Boot { var ready by mutableStateOf(false) }
             Spacer(Modifier.height(34.dp))
             Image(painterResource(R.drawable.wordmark_g), "Afrotap", Modifier.fillMaxWidth(.62f).alpha(word.value).offset(y = (12 * (1 - word.value)).dp))
         }
-        Text("FEEL THE RIPPLE", color = Color.White.copy(alpha = .8f * tag.value), fontSize = 13.sp, letterSpacing = 7.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp))
+        Text("FEEL THE RIPPLE", color = Color.White.copy(alpha = .8f * tag.value), fontSize = 13.sp, letterSpacing = 7.sp, fontWeight = FontWeight.Medium, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp))
     }
 }
 
@@ -231,7 +231,7 @@ fun tiers(sp: SharedPreferences) = TRACKS.map { t -> t.steps.count { sp.getInt(t
                     // Typing only edits the field; pname is written by
                     // the checked save on Done / focus loss (above).
                     androidx.compose.foundation.text.BasicTextField(name, { name = it.take(16) }, singleLine = true,
-                        textStyle = androidx.compose.ui.text.TextStyle(color = Mat.OnAccent, fontSize = 21.sp, fontFamily = Display, fontWeight = FontWeight.Bold), cursorBrush = SolidColor(Blush),
+                        textStyle = androidx.compose.ui.text.TextStyle(color = Mat.OnAccent, fontSize = 21.sp, fontFamily = Display, fontWeight = FontWeight.SemiBold), cursorBrush = SolidColor(Blush),
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                             imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                         keyboardActions = androidx.compose.foundation.text.KeyboardActions(
@@ -251,7 +251,7 @@ fun tiers(sp: SharedPreferences) = TRACKS.map { t -> t.steps.count { sp.getInt(t
                         // showed as "Groove" on a narrow phone).
                         var titleSp by remember(lv) { mutableFloatStateOf(14f) }
                         Text(titleForLevel(lv), color = Mat.OnAccent,
-                            fontSize = titleSp.sp, fontWeight = FontWeight.Bold,
+                            fontSize = titleSp.sp, fontWeight = FontWeight.SemiBold,
                             maxLines = 2, softWrap = true,
                             onTextLayout = { layout ->
                                 if (layout.hasVisualOverflow && titleSp > 10f)
@@ -271,7 +271,7 @@ fun tiers(sp: SharedPreferences) = TRACKS.map { t -> t.steps.count { sp.getInt(t
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         ChunkyIcon("star", Mat.Gold, 24.dp)
                         Text(" $stars", color = Mat.Gold, fontFamily = Display,
-                            fontWeight = FontWeight.Bold, fontSize = 21.sp)
+                            fontWeight = FontWeight.SemiBold, fontSize = 21.sp)
                     }
                     Spacer(Modifier.height(9.dp))
                     // Trophy decor around the showcase; tapping an
@@ -281,7 +281,7 @@ fun tiers(sp: SharedPreferences) = TRACKS.map { t -> t.steps.count { sp.getInt(t
                 }
             }
             if (nameMsg.isNotEmpty()) Text(nameMsg, color = Blush,
-                fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                fontSize = 12.sp, fontWeight = FontWeight.Medium,
                 style = androidx.compose.ui.text.TextStyle(
                     shadow = androidx.compose.ui.graphics.Shadow(
                         Color.Black.copy(alpha = .65f), Offset(0f, 2f), 6f)),
@@ -293,7 +293,7 @@ fun tiers(sp: SharedPreferences) = TRACKS.map { t -> t.steps.count { sp.getInt(t
                 }
             }
             GameBar(((xp - from).toFloat() / (to - from)).coerceIn(0f, 1f), Modifier.padding(top = 12.dp).fillMaxWidth(), height = 13.dp)
-            Text("${to - xp} XP to level ${lv + 1}", color = Mat.OnAccent.copy(alpha = .92f), fontWeight = FontWeight.SemiBold, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+            Text("${to - xp} XP to level ${lv + 1}", color = Mat.OnAccent.copy(alpha = .92f), fontWeight = FontWeight.Medium, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }
@@ -302,7 +302,7 @@ fun tiers(sp: SharedPreferences) = TRACKS.map { t -> t.steps.count { sp.getInt(t
  *  tile, no Agu — the content under it carries the weight. */
 @Composable fun QuietSection(title: String) {
     Text(title.uppercase(), color = Cream.copy(alpha = .72f),
-        fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 13.sp,
+        fontFamily = Display, fontWeight = FontWeight.Medium, fontSize = 13.sp,
         letterSpacing = 2.sp, maxLines = 1,
         modifier = Modifier.fillMaxWidth().padding(top = 26.dp, bottom = 6.dp))
 }
@@ -323,7 +323,7 @@ fun tiers(sp: SharedPreferences) = TRACKS.map { t -> t.steps.count { sp.getInt(t
         }
         Column(Modifier.padding(start = 12.dp).weight(1f)) {
             Text(title, color = Cream, fontFamily = Display,
-                fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 2,
+                fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 2,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             if (note.isNotEmpty()) Text(note, color = Cream.copy(alpha = .68f),
                 fontFamily = Display, fontWeight = FontWeight.Medium,
@@ -414,7 +414,7 @@ fun tiers(sp: SharedPreferences) = TRACKS.map { t -> t.steps.count { sp.getInt(t
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Text("${i + 1}", color = Cream.copy(alpha = .55f),
-                fontFamily = Display, fontWeight = FontWeight.Bold,
+                fontFamily = Display, fontWeight = FontWeight.Medium,
                 fontSize = 14.sp, modifier = Modifier.width(24.dp))
             // Cover thumbnail, not a repeated disc glyph.
             Box(Modifier.size(48.dp).gameSurface(Mat.PanelHi, radius = 12.dp),
@@ -426,7 +426,7 @@ fun tiers(sp: SharedPreferences) = TRACKS.map { t -> t.steps.count { sp.getInt(t
             }
             Column(Modifier.padding(start = 12.dp).weight(1f)) {
                 Text(title, color = Cream, fontFamily = Display,
-                    fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 2,
+                    fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 2,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 Text(listOf(artist, "$plays ${if (plays == 1) "play" else "plays"}")
                     .filter { it.isNotBlank() }.joinToString("  ·  "),
@@ -491,11 +491,11 @@ fun tiers(sp: SharedPreferences) = TRACKS.map { t -> t.steps.count { sp.getInt(t
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 ChunkyIcon(ic, Mat.Rose, 24.dp)
                 Text(v, color = Cream, fontFamily = Display,
-                    fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1,
+                    fontWeight = FontWeight.SemiBold, fontSize = 18.sp, maxLines = 1,
                     modifier = Modifier.padding(top = 6.dp))
                 // V41: the star icon above already says it
                 if (n == "Stars") Spacer(Modifier.height(15.dp))
-                else Text(n, color = Cream.copy(alpha = .9f), fontWeight = FontWeight.SemiBold,
+                else Text(n, color = Cream.copy(alpha = .9f), fontWeight = FontWeight.Medium,
                     fontSize = 11.sp, maxLines = 1)
             }
         }
@@ -511,9 +511,9 @@ fun tiers(sp: SharedPreferences) = TRACKS.map { t -> t.steps.count { sp.getInt(t
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 ChunkyIcon(ic, Mat.Rose, 24.dp)
                 Text(v, color = Cream, fontFamily = Display,
-                    fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1,
+                    fontWeight = FontWeight.SemiBold, fontSize = 18.sp, maxLines = 1,
                     modifier = Modifier.padding(top = 6.dp))
-                Text(n, color = Cream.copy(alpha = .9f), fontWeight = FontWeight.SemiBold,
+                Text(n, color = Cream.copy(alpha = .9f), fontWeight = FontWeight.Medium,
                     fontSize = 11.sp, maxLines = 1)
             }
         }
@@ -739,7 +739,7 @@ fun tiers(sp: SharedPreferences) = TRACKS.map { t -> t.steps.count { sp.getInt(t
                 ChunkyIcon(trackIcons[i], Cream, 38.dp)
             }
             Text(t.name, color = Cream, fontFamily = Display, fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp))
-            Text("${TIERS[k].first} · ${"%,d".format(v)} / ${"%,d".format(next)}", color = Cream.copy(alpha = .9f), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            Text("${TIERS[k].first} · ${"%,d".format(v)} / ${"%,d".format(next)}", color = Cream.copy(alpha = .9f), fontWeight = FontWeight.Medium, fontSize = 12.sp)
         }
     }
     Entry("trophy", if (showBadges) "Hide badges & cabinet" else "Badges & cabinet") { showBadges = !showBadges }
@@ -1199,11 +1199,11 @@ private class ArtistSet(val key: String, val artist: String, val songs: Int,
         }
         Column(Modifier.padding(start = 14.dp).weight(1f)) {
             Text(title, color = Cream, fontFamily = Display,
-                fontWeight = FontWeight.Bold, fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold, fontSize = 17.sp,
                 lineHeight = 20.sp, maxLines = 2,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             if (artist.isNotBlank()) Text(artist, color = Cream.copy(alpha = .9f),
-                fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1,
+                fontWeight = FontWeight.Medium, fontSize = 12.sp, maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 2.dp))
             Row(Modifier.padding(top = 7.dp), verticalAlignment = Alignment.CenterVertically,

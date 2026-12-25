@@ -90,14 +90,14 @@ private var lastScene = -1
             // over two lines instead of being cut off on one.
             val ctx = LocalContext.current
             val info = remember(file?.name) { file?.let { songInfo(ctx, it) } }
-            Text(info?.first ?: "", color = Color.White, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 21.sp, lineHeight = 25.sp,
+            Text(info?.first ?: "", color = Color.White, fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, lineHeight = 25.sp,
                 textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!info?.second.isNullOrBlank()) Text(info!!.second, color = Color.White.copy(alpha = .7f), fontSize = 14.sp,
                 textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 3.dp))
             val all = listOf(SCENES[scene].first) + CAPTIONS[scene]; val ph = (since % 8000L) / 1000f
             val soft = min(1f, min(ph, 8f - ph) * 1.5f)
-            Text(all[(since / 8000L).toInt() % all.size], color = c.copy(alpha = soft), fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+            Text(all[(since / 8000L).toInt() % all.size], color = c.copy(alpha = soft), fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
             // R10-1: status text ("Listening to the beat" etc.) not shown
             // R10-1 kept v16.9 progress bar: real % when the status carries one, else a
             // burgundy segment sweeping the track.
@@ -158,7 +158,7 @@ private var lastScene = -1
  */
 val BADGES = listOf(
     Triple("Dead On", "90% or more Perfect", "eyetarget"),
-    Triple("Clean Sweep", "No Ok judgements", "sparks"),
+    Triple("Clean Sweep", "No Too Early/Late", "sparks"),
     Triple("100 Streak", "Combo of 100 or more", "stairs"),
     Triple("250 Streak", "Combo of 250 or more", "crown"),
     Triple("500 Streak", "Combo of 500 or more", "flame"),
@@ -170,7 +170,7 @@ val BADGES = listOf(
     Triple("Diamond Touch", "Reach a Diamond medal", "gem"),
     Triple("Last Note", "Perfect on the final note", "finishflag"),
     Triple("Comeback Note", "Perfect on the note after a shield save", "heartwings"),
-    Triple("Full House", "Perfect, Great and Ok all present, clear", "cards"))
+    Triple("Full House", "Perfect, Great and Too all present, clear", "cards"))
 val RANKS = listOf("Keep going", "Learner", "Vibing", "Correct", "Sharp Sharp", "Odogwu")
 
 /** Legacy badge names whose criteria did not change in V35, mapped to
@@ -182,7 +182,7 @@ val BADGE_LEGACY_ALIASES = mapOf(
 
 fun badgesFor(g: Game, failed: Boolean): List<String> {
     if (failed) return emptyList()
-    val hits = g.cnt[0] + g.cnt[1] + g.cnt[2]
+    val hits = g.cnt[0] + g.cnt[1] + g.cnt[2] + g.cnt[4] // Perfect+Great+Too Early+Too Late
     val pct = if (g.mx > 0) g.score / g.mx else 0.0
     val medal = StatMath.medalOf(pct)
     val holdsHit = g.perfectHolds
@@ -202,7 +202,7 @@ fun badgesFor(g: Game, failed: Boolean): List<String> {
         kotlin.math.abs(g.errs.getOrElse(comebackIdx) { 9f }) <= WIN[0] * 1.5)
     return listOfNotNull(
         "Dead On".takeIf { hits > 0 && g.cnt[0] * 10 >= hits * 9 },
-        "Clean Sweep".takeIf { g.cnt[2] == 0 },
+        "Clean Sweep".takeIf { g.cnt[2] + g.cnt[4] == 0 },
         "100 Streak".takeIf { g.maxC >= 100 },
         "250 Streak".takeIf { g.maxC >= 250 },
         "500 Streak".takeIf { g.maxC >= 500 },
@@ -214,7 +214,7 @@ fun badgesFor(g: Game, failed: Boolean): List<String> {
         "Diamond Touch".takeIf { medal >= 3 },
         "Last Note".takeIf { lastNote },
         "Comeback Note".takeIf { comebackNote },
-        "Full House".takeIf { g.cnt[0] > 0 && g.cnt[1] > 0 && g.cnt[2] > 0 })
+        "Full House".takeIf { g.cnt[0] > 0 && g.cnt[1] > 0 && g.cnt[2] + g.cnt[4] > 0 })
 }
 
 /** Persist badges earned on [song]: V35 set + legacy mirror (the sync

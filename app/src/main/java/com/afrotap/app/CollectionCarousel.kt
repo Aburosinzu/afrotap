@@ -228,7 +228,7 @@ fun CollectionCarousel(sp: SharedPreferences, stars: Int) {
                     // V41: no category label, no count — centred title only
                     Column(Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(c.names[p], color = CCream, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 27.sp,
+                        Text(c.names[p], color = CCream, fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 27.sp,
                             textAlign = TextAlign.Center, maxLines = 2)
                     }
                 }

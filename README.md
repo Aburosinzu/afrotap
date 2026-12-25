@@ -6,11 +6,11 @@
 
 ## ⬇️ Download
 
-### [Download AfroTap 1.0.3 APK](https://github.com/aburosinzu/afrotap/releases/download/v1.0.3/AfroTap-v1.0.3.apk)
+### [Download AfroTap 1.1.0 APK](https://github.com/aburosinzu/afrotap/releases/download/v1.1.0/AfroTap-v1.1.0.apk)
 
 Android public beta · [Website](https://aburosinzu.github.io/afrotap/) · [All releases](https://github.com/aburosinzu/afrotap/releases)
 
-1. Download `AfroTap-v1.0.3.apk` and install (allow installs from your browser/file app if asked). One universal APK: arm64, 32-bit ARM and x86_64 phones/emulators.
+1. Download `AfroTap-v1.1.0.apk` and install (allow installs from your browser/file app if asked). One universal APK: arm64, 32-bit ARM and x86_64 phones/emulators.
 2. First open: calibrate your audio, then save your account with Google/email or skip as guest.
 3. Pick a first song — the tutorial teaches you while it plays.
 
@@ -21,7 +21,7 @@ Android public beta · [Website](https://aburosinzu.github.io/afrotap/) · [All 
 - 🎵 **Your songs, your chart** — import from your phone or find songs in-app; charts are built from the music
 - 🔥 **Fever & shield** — Perfect streaks fill the bar; a full bar absorbs one miss
 - 🏅 **Stars & medals** — five stars, then Gold → Platinum → Diamond → Diamond Perfect
-- ⚔️ **Online** — live room races, friend challenges (`TAP-XXXXXX` codes), leaderboards, tournaments
+- ⚔️ **Online** — ranked matches, live room races, friend challenges (`TAP-XXXXXX` codes), leaderboards, tournaments
 - 🎨 **Style** — avatars, banners, discs, cassettes, themed sets, combo effects on the letters themselves
 - 🧬 **Music DNA & Wrapped** — rhythm personality, top artists, share cards
 - 🗺️ **Tour** — Ile-Ife to The O2, 37 stops

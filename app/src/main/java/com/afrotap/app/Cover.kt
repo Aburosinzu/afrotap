@@ -151,8 +151,8 @@ fun fallbackCoverBitmap(c: Context, title: String, artist: String, sizePx: Int =
     p.style = android.graphics.Paint.Style.FILL
     // monogram, Agu cream with a soft shadow
     val agu = try { c.resources.getFont(R.font.agu_display) }
-        catch (e: Exception) { android.graphics.Typeface.DEFAULT_BOLD }
-    val archivo = try { c.resources.getFont(R.font.archivo) }
+        catch (e: Exception) { android.graphics.Typeface.DEFAULT }
+    val archivo = try { c.resources.getFont(R.font.archivo_regular) }
         catch (e: Exception) { android.graphics.Typeface.DEFAULT }
     p.typeface = agu; p.textAlign = android.graphics.Paint.Align.CENTER
     p.color = 0xFFFFEFF3.toInt(); p.textSize = s * .34f
@@ -160,7 +160,7 @@ fun fallbackCoverBitmap(c: Context, title: String, artist: String, sizePx: Int =
     cv.drawText(coverMonogram(title, artist), s / 2, s * .60f, p)
     p.clearShadowLayer()
     // foot wordmark, quiet Archivo tracking (inside disc-label crop)
-    p.typeface = android.graphics.Typeface.create(archivo, android.graphics.Typeface.BOLD)
+    p.typeface = archivo
     p.textSize = s * .052f; p.letterSpacing = .34f
     p.color = argb(0xFFEFF3, 0xD9)
     cv.drawText("AFROTAP", s / 2, s * .88f, p)
@@ -197,7 +197,7 @@ fun fallbackCoverBitmap(c: Context, title: String, artist: String, sizePx: Int =
                 Offset(size.width * .56f, size.height * .46f),
                 style = Stroke(size.minDimension * .008f))
         }
-        Text(coverMonogram(title, artist), color = Mat.OnAccent, fontFamily = Display, fontWeight = FontWeight.Bold,
+        Text(coverMonogram(title, artist), color = Mat.OnAccent, fontFamily = Display, fontWeight = FontWeight.SemiBold,
             fontSize = (maxWidth.value * .34f).sp,
             modifier = Modifier.align(Alignment.Center))
         if (maxWidth >= 72.dp) Text("AFROTAP", color = Mat.OnAccent.copy(alpha = .85f),
@@ -523,14 +523,17 @@ private fun v36DrawSharePoster(c: Context, spec: V35ShareSpec): Bitmap {
     val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val cv = android.graphics.Canvas(bmp)
     val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-    val archivo = try { c.resources.getFont(R.font.archivo) }
+    val archivo = try { c.resources.getFont(R.font.archivo_regular) }
         catch (e: Exception) { android.graphics.Typeface.DEFAULT }
-    fun weight(wt: Int) = if (android.os.Build.VERSION.SDK_INT >= 28)
-        android.graphics.Typeface.create(archivo, wt, false)
-    else android.graphics.Typeface.create(archivo,
-        if (wt >= 700) android.graphics.Typeface.BOLD
-        else android.graphics.Typeface.NORMAL)
-    val xb = weight(800); val bold = weight(700)
+    fun weight(wt: Int): android.graphics.Typeface = try {
+        c.resources.getFont(when {
+            wt >= 700 -> R.font.archivo_bold
+            wt >= 600 -> R.font.archivo_semibold
+            wt >= 500 -> R.font.archivo_medium
+            else -> R.font.archivo_regular
+        })
+    } catch (e: Exception) { archivo }
+    val xb = weight(600); val bold = weight(600)
     val medium = weight(500); val regular = weight(400)
     val agu = try { c.resources.getFont(R.font.agu_display) }
         catch (e: Exception) { archivo }

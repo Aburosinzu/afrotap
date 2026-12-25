@@ -29,7 +29,15 @@ import androidx.compose.ui.unit.*
 import kotlin.math.*
 
 /** Afrotap's look: Archivo headlines with a real weight hierarchy, game-icons.net silhouettes (R6-3), soft frosted-glass cards over a song-colour gradient. */
-val Display = FontFamily(Font(R.font.archivo))
+// 1.1 font audit: archivo.ttf was Archivo Black (every weight
+// rendered black-heavy). Real Archivo instances now, max
+// SemiBold in UI; Agu stays hero/wordmark/score only.
+val Display = FontFamily(
+    Font(R.font.archivo_regular, FontWeight.Normal),
+    Font(R.font.archivo_medium, FontWeight.Medium),
+    Font(R.font.archivo_semibold, FontWeight.SemiBold),
+    Font(R.font.archivo_bold, FontWeight.Bold),
+)
 /** R7-2 Agu Display (OFL, Seun Badejo): wordmark/score/titles/big numbers. Archivo stays UI. Digits present; no star/note glyphs — those stay icons/Archivo. */
 val Agu = FontFamily(Font(R.font.agu_display))
 // V28 semantic: KGold/KCream flip with Dark/Light so Section/Entry stay readable.
@@ -71,13 +79,13 @@ object Afro {
         val Wordmark = TextStyle(fontFamily = Agu, fontSize = 28.sp, lineHeight = 32.sp, letterSpacing = 1.sp)
         /** Agu — score / hero number only. */
         val Score = TextStyle(fontFamily = Agu, fontSize = 56.sp, lineHeight = 60.sp)
-        val Display = TextStyle(fontFamily = com.afrotap.app.Display, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 32.sp, letterSpacing = .5.sp)
-        val Title = TextStyle(fontFamily = com.afrotap.app.Display, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 22.sp)
+        val Display = TextStyle(fontFamily = com.afrotap.app.Display, fontWeight = FontWeight.SemiBold, fontSize = 28.sp, lineHeight = 32.sp, letterSpacing = .5.sp)
+        val Title = TextStyle(fontFamily = com.afrotap.app.Display, fontWeight = FontWeight.Medium, fontSize = 17.sp, lineHeight = 22.sp)
         val Body = TextStyle(fontFamily = com.afrotap.app.Display, fontSize = 14.sp, lineHeight = 19.sp)
-        val Label = TextStyle(fontFamily = com.afrotap.app.Display, fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 1.sp)
+        val Label = TextStyle(fontFamily = com.afrotap.app.Display, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 1.sp)
         val Caption = TextStyle(fontFamily = com.afrotap.app.Display, fontSize = 12.sp, lineHeight = 16.sp)
         /** Quiet section header: Archivo, tracked, never Agu. */
-        val Section = TextStyle(fontFamily = com.afrotap.app.Display, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 16.sp, letterSpacing = 1.6.sp)
+        val Section = TextStyle(fontFamily = com.afrotap.app.Display, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 16.sp, letterSpacing = 1.6.sp)
     }
 }
 

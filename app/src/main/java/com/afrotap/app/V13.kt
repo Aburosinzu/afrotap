@@ -949,7 +949,7 @@ fun v13JudgeLetterColor(
             perfect -> lerp(Color(0xFF2CFFB0), Color(0xFF2CE4FF),
                 (t + ageMs / 900f) % 1f)
             word.startsWith("Great") -> Color(0xFF2CE4FF)
-            word.startsWith("Ok") -> Color(0xFFFFD166)
+            word.startsWith("Too") -> Color(0xFFFFD166)
             else -> Color(0xFFFF4F9A)
         }
         "judge_gold" -> {
@@ -1027,7 +1027,7 @@ fun v13JudgeLetterColor(
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ChunkyIcon("gem", Mat.Gold, 30.dp)
-                Text("%,d".format(bal), color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 30.sp)
+                Text("%,d".format(bal), color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Medium, fontSize = 30.sp)
             }
             Text(
                 "%,d earned".format(v13CoinsEarned(sp)),
@@ -1276,14 +1276,17 @@ private fun drawSplitShareCard(
     val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val cv = android.graphics.Canvas(bmp)
     val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-    val archivo = try { ctx.resources.getFont(R.font.archivo) }
+    val archivo = try { ctx.resources.getFont(R.font.archivo_regular) }
         catch (e: Exception) { android.graphics.Typeface.DEFAULT }
-    fun weight(wt: Int) = if (android.os.Build.VERSION.SDK_INT >= 28)
-        android.graphics.Typeface.create(archivo, wt, false)
-    else android.graphics.Typeface.create(archivo,
-        if (wt >= 700) android.graphics.Typeface.BOLD
-        else android.graphics.Typeface.NORMAL)
-    val xb = weight(800); val bold = weight(700)
+    fun weight(wt: Int): android.graphics.Typeface = try {
+        ctx.resources.getFont(when {
+            wt >= 700 -> R.font.archivo_bold
+            wt >= 600 -> R.font.archivo_semibold
+            wt >= 500 -> R.font.archivo_medium
+            else -> R.font.archivo_regular
+        })
+    } catch (e: Exception) { archivo }
+    val xb = weight(600); val bold = weight(600)
     val medium = weight(500); val regular = weight(400)
     val agu = try { ctx.resources.getFont(R.font.agu_display) }
         catch (e: Exception) { archivo }
@@ -2062,14 +2065,14 @@ private class V36Story(
             Row(Modifier.fillMaxWidth().height(32.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text("AFROTAP", color = cream, fontFamily = Display,
-                    fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium, fontSize = 13.sp,
                     letterSpacing = 3.sp, maxLines = 1,
                     modifier = Modifier.weight(1f))
                 Box(Modifier.clip(RoundedCornerShape(999.dp))
                     .background(cream)
                     .padding(horizontal = 12.dp, vertical = 6.dp)) {
                     Text(story.kicker.uppercase(), color = colours.second,
-                        fontFamily = Display, fontWeight = FontWeight.Bold,
+                        fontFamily = Display, fontWeight = FontWeight.Medium,
                         fontSize = 10.sp, letterSpacing = 1.sp, maxLines = 1)
                 }
             }
@@ -2093,14 +2096,14 @@ private class V36Story(
                 }
                 Spacer(Modifier.height(22.dp))
                 NoClipTitle(
-                    story.hero, color = cream, fontFamily = Display, fontWeight = FontWeight.Bold,
+                    story.hero, color = cream, fontFamily = Display, fontWeight = FontWeight.SemiBold,
                     fontSize = 42.sp, minSize = 22.sp,
                     textAlign = TextAlign.Center, maxLines = 3,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 NoClipTitle(
                     story.label.uppercase(), color = cream.copy(alpha = .92f),
-                    fontFamily = Display, fontWeight = FontWeight.Bold,
+                    fontFamily = Display, fontWeight = FontWeight.Medium,
                     fontSize = 12.sp, letterSpacing = 2.sp,
                     textAlign = TextAlign.Center, maxLines = 2,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -2114,14 +2117,14 @@ private class V36Story(
             } else {
                 Spacer(Modifier.height(18.dp))
                 NoClipTitle(
-                    story.hero, color = cream, fontFamily = Display, fontWeight = FontWeight.Bold,
+                    story.hero, color = cream, fontFamily = Display, fontWeight = FontWeight.SemiBold,
                     fontSize = 38.sp, minSize = 22.sp,
                     textAlign = TextAlign.Center, maxLines = 2,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 NoClipTitle(
                     story.label.uppercase(), color = cream.copy(alpha = .92f),
-                    fontFamily = Display, fontWeight = FontWeight.Bold,
+                    fontFamily = Display, fontWeight = FontWeight.Medium,
                     fontSize = 12.sp, letterSpacing = 2.sp,
                     textAlign = TextAlign.Center, maxLines = 1,
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
@@ -2137,16 +2140,16 @@ private class V36Story(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text("${i + 1}", color = cream,
-                            fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 24.sp,
+                            fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 24.sp,
                             modifier = Modifier.size(width = 36.dp, height = 30.dp))
                         NoClipTitle(
                             title, color = cream, fontFamily = Display,
-                            fontWeight = FontWeight.Bold, fontSize = 17.sp,
+                            fontWeight = FontWeight.SemiBold, fontSize = 17.sp,
                             minSize = 12.sp, maxLines = 2,
                             modifier = Modifier.weight(1f),
                         )
                         Text(note, color = cream,
-                            fontFamily = Display, fontWeight = FontWeight.Bold,
+                            fontFamily = Display, fontWeight = FontWeight.Medium,
                             fontSize = 13.sp, maxLines = 1,
                             modifier = Modifier.padding(start = 10.dp))
                     }
@@ -2162,7 +2165,7 @@ private class V36Story(
             ) {
                 ChunkyIcon("share", colours.second, 17.dp)
                 Text("  SHARE THIS CARD", color = colours.second,
-                    fontFamily = Display, fontWeight = FontWeight.Bold,
+                    fontFamily = Display, fontWeight = FontWeight.Medium,
                     fontSize = 12.sp, letterSpacing = 1.sp, maxLines = 1)
             }
             Text(
@@ -2492,7 +2495,7 @@ fun v35ClaimSeasonMission(
                 Alignment.Center,
             ) { ChunkyIcon(season.icon, theme.accent, 28.dp) }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                NoClipTitle(season.name, color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold,
+                NoClipTitle(season.name, color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.SemiBold,
                     fontSize = 18.sp, maxLines = 1)
                 Text(
                     (if (claimed) "Bonus claimed" else "+${season.bonus} Groove Coins") +
@@ -2817,7 +2820,7 @@ fun v13ChallengeStatus(sp: SharedPreferences, ch: V13Challenge): V13ChallengeSta
                     Text(
                         "%,d".format(ch.targetScore),
                         color = Mat.Cream, fontFamily = Display,
-                        fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1,
+                        fontWeight = FontWeight.Medium, fontSize = 14.sp, maxLines = 1,
                     )
                     val m = v35ChallengeMedal(ch.targetScore, ch.tier)
                     if (m > 0) ChunkyIcon(
@@ -2911,7 +2914,7 @@ fun v13ChallengeStatus(sp: SharedPreferences, ch: V13Challenge): V13ChallengeSta
                         Text(
                             " %,d".format(target),
                             color = Mat.Cream, fontFamily = Display,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             fontSize = 16.sp, maxLines = 1, softWrap = false,
                         )
                         if (medal > 0) ChunkyIcon(
@@ -3481,7 +3484,7 @@ fun v13AchievementShareText(
                 Alignment.Center,
             ) { ChunkyIcon(def.icon, Mat.Plum, 32.dp) }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                NoClipTitle(def.name, color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 19.sp, maxLines = 2)
+                NoClipTitle(def.name, color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, maxLines = 2)
                 val label = Ach.labelOf(def, tier)
                 if (label.isNotEmpty())
                     Text(label.uppercase(), color = tint, fontFamily = Display, fontSize = 11.sp, letterSpacing = 1.sp)

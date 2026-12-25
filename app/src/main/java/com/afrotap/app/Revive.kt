@@ -192,7 +192,7 @@ fun RevivePanel(
                 else Color(0xFFFF8A8A),
                 fontFamily = Display, fontSize = 15.sp, letterSpacing = 6.sp)
             Text("%,d".format(score), color = Mat.Cream,
-                fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 52.sp,
+                fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 52.sp,
                 modifier = Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically,
@@ -205,7 +205,7 @@ fun RevivePanel(
             }
             if (!affordable) Text("Not enough coins",
                 color = Mat.Rose, fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 modifier = Modifier.padding(top = 8.dp))
             Spacer(Modifier.height(18.dp))
             GameButton("Revive · %,d coins".format(cost),

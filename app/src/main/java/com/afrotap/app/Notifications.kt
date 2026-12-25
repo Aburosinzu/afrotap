@@ -307,7 +307,7 @@ fun NotificationBell(sp: SharedPreferences, size: Dp = 38.dp, onOpen: () -> Unit
             Alignment.Center) {
             Text(if (unread > 9) "9+" else "$unread",
                 color = Mat.OnAccent, fontFamily = Display, fontSize = 9.sp,
-                fontWeight = FontWeight.Bold, maxLines = 1)
+                fontWeight = FontWeight.Medium, maxLines = 1)
         }
     }
 }
@@ -743,7 +743,7 @@ fun ChallengesPage(
                                 fontSize = 13.sp, maxLines = 2,
                                 modifier = Modifier.padding(top = 3.dp))
                             Text("Beat %,d".format(c.target),
-                                color = Mat.Rose, fontFamily = Display, fontWeight = FontWeight.Bold,
+                                color = Mat.Rose, fontFamily = Display, fontWeight = FontWeight.SemiBold,
                                 fontSize = 18.sp,
                                 modifier = Modifier.padding(top = 6.dp))
                             Spacer(Modifier.height(10.dp))

@@ -28,11 +28,14 @@ import kotlin.math.max
  */
 class TutorialSong(val title: String, val artist: String)
 
+// Normal-tier presets only (Joro charted Hard): all sung,
+// mid-tempo — Free Mind ~95 BPM, Bloody Samaritan ~105,
+// soso ~105, Peru ~108 — so canonicalTier lands Normal.
 val TUTORIAL_SONGS = listOf(
-    TutorialSong("Bop Daddy", "Falz"),
-    TutorialSong("Unavailable", "Davido"),
-    TutorialSong("Lonely At The Top", "Asake"),
-    TutorialSong("Joro", "Wizkid"),
+    TutorialSong("Free Mind", "Tems"),
+    TutorialSong("Bloody Samaritan", "Ayra Starr"),
+    TutorialSong("soso", "Omah Lay"),
+    TutorialSong("Peru", "Fireboy DML"),
 )
 
 fun tutorialDone(sp: SharedPreferences): Boolean =
@@ -121,7 +124,7 @@ fun TutorialPrompt(g: Game) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(head, color = Mat.Gold, fontFamily = Display,
-                fontWeight = FontWeight.Bold, fontSize = 17.sp,
+                fontWeight = FontWeight.Medium, fontSize = 17.sp,
                 letterSpacing = 3.sp, textAlign = TextAlign.Center)
             Text(body, color = Mat.Cream, fontSize = 13.sp,
                 textAlign = TextAlign.Center,
@@ -146,7 +149,7 @@ fun TutorialPickDialog(
 ) {
     GameDialog(onDismiss = onSkip) {
         Text("PICK YOUR FIRST SONG", color = Mat.Cream,
-            fontFamily = Display, fontWeight = FontWeight.Bold,
+            fontFamily = Display, fontWeight = FontWeight.Medium,
             fontSize = 21.sp, letterSpacing = 1.sp)
         Text("We will teach you while it plays.",
             color = Mat.Cream.copy(alpha = .8f), fontSize = 14.sp,

@@ -1,8 +1,8 @@
 plugins{id("com.android.application");id("org.jetbrains.kotlin.android");id("org.jetbrains.kotlin.plugin.compose")}
 android{
  namespace="com.afrotap.app";compileSdk=36
- base{archivesName.set("AfroTap-v1.0.3")}
- defaultConfig{applicationId="com.afrotap.app";minSdk=24;targetSdk=36;ndk{abiFilters.addAll(listOf("arm64-v8a","armeabi-v7a","x86_64"))};versionCode=79;versionName="1.0.3"}
+ base{archivesName.set("AfroTap-v1.1.0")}
+ defaultConfig{applicationId="com.afrotap.app";minSdk=24;targetSdk=36;ndk{abiFilters.addAll(listOf("arm64-v8a","armeabi-v7a","x86_64"))};versionCode=84;versionName="1.1.0"}
  // Public 1.0 signing: no keystore or password in the repo.
  // GitHub Actions decodes the release keystore from secrets into
  // the runner and passes its path/passwords through the
@@ -33,7 +33,6 @@ dependencies{
  implementation(platform("androidx.compose:compose-bom:2025.09.00"))
  implementation("androidx.compose.ui:ui");implementation("androidx.compose.foundation:foundation");implementation("androidx.compose.material3:material3")
  implementation("androidx.activity:activity-compose:1.11.0");implementation("androidx.core:core-ktx:1.17.0")
- implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
  implementation("androidx.credentials:credentials:1.3.0")
  implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
  implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")

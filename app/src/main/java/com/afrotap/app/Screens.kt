@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -134,7 +135,7 @@ fun bankResult(
                 .put("p_stars", starsOf(pct, l.tier))
                 .put("p_medal", if (medal > 0) StatMath.medalName(medal).lowercase().replace(' ', '_') else org.json.JSONObject.NULL)
                 .put("p_max_combo", g.maxC)
-                .put("p_perfect", g.cnt[0]).put("p_great", g.cnt[1]).put("p_ok", g.cnt[2]).put("p_miss", g.cnt[3])
+                .put("p_perfect", g.cnt[0]).put("p_great", g.cnt[1]).put("p_ok", g.cnt[2] + g.cnt[4]).put("p_miss", g.cnt[3])
                 .put("p_note_count", l.notes.size).put("p_chart_version", 1)
                 .put("_fp", Backend.fingerprint(l.a) ?: org.json.JSONObject.NULL))
             runCatching { Backend.queueTournamentScore(sp, Backend.scoreBody(
@@ -142,7 +143,7 @@ fun bankResult(
                 (l.p.dur * 1000).toInt(), g.shown.toInt(), pct * 100,
                 starsOf(pct, l.tier),
                 if (medal > 0) StatMath.medalName(medal).lowercase().replace(' ', '_') else null,
-                g.maxC, g.cnt[0], g.cnt[1], g.cnt[2], g.cnt[3], l.notes.size, fingerprint = Backend.fingerprint(l.a))) }
+                g.maxC, g.cnt[0], g.cnt[1], g.cnt[2] + g.cnt[4], g.cnt[3], l.notes.size, fingerprint = Backend.fingerprint(l.a))) }
             Thread {
                 try { Backend.flushQueue(sp) } catch (e: Exception) {}
                 runCatching { Backend.syncProfileSnapshot(sp, force = true) }
@@ -450,7 +451,7 @@ fun bankResult(
                             abs(c.position.y - size.height * .60f) <= 36.dp.toPx()
                         if (c.pressed && !c.previousPressed) {
                             if (onFeverBar || onPauseZone) excludedPointers.add(id)
-                            else if (!paused && g.state == 0) g.tap((c.position.x / size.width * 3).toInt().coerceIn(0, 2), id, t, c.position.x, c.position.y)
+                            else if (!paused && g.state == 0) g.tap((c.position.x / size.width * 3).toInt().coerceIn(0, 2), id, t, c.position.x, c.position.y, c.position.x / size.width, c.position.y / size.height)
                         }
                         else if (c.pressed && !paused && g.state == 0 && id !in excludedPointers) g.move(id, c.position.x, c.position.y, size.width * .06f)
                         else if (!c.pressed && c.previousPressed) {
@@ -480,7 +481,7 @@ fun bankResult(
                         else Modifier.background(Color.Black.copy(alpha = .42f))
                             .border(2.dp, Mat.Cream.copy(alpha = .85f), CircleShape))
                     .clickable { if (race != null) { if (started && g.state == 0) raceForfeit = true } else doPause() }, Alignment.Center) {
-                    Text("II", color = Mat.Cream, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text("II", color = Mat.Cream, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 }
             }
             // panel hides for the 600ms slide-back; no countdown number —
@@ -503,7 +504,7 @@ fun bankResult(
                         .border(1.dp, Mat.Cream.copy(alpha = .22f), RoundedCornerShape(28.dp))
                         .padding(horizontal = 22.dp, vertical = 22.dp),
                         horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("QUIT RACE?", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold,
+                        Text("QUIT RACE?", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Medium,
                             fontSize = 30.sp, letterSpacing = 2.sp)
                         Text("Race clock keeps running",
                             color = Mat.Cream.copy(alpha = .85f), fontSize = 13.sp,
@@ -533,7 +534,7 @@ fun bankResult(
                             color = if (g.state == 2) (if (Mat.light) Color(0xFFFFD166) else Color(0xFFFF8A8A)) else Mat.Rose,
                             fontFamily = Display, fontSize = 14.sp, letterSpacing = 4.sp)
                         Text("%,d".format(g.shown.toInt()), color = Mat.Cream,
-                            fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 44.sp)
+                            fontFamily = Display, fontWeight = FontWeight.Medium, fontSize = 44.sp)
                         Text(
                             when (race.opponent.state) {
                                 1 -> "${race.opponent.name} finished · %,d".format(race.opponent.score)
@@ -544,7 +545,7 @@ fun bankResult(
                                     else "${race.opponent.name} disconnected"
                             },
                             color = Mat.Cream.copy(alpha = .9f), fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold, maxLines = 2,
+                            fontWeight = FontWeight.Medium, maxLines = 2,
                             textAlign = TextAlign.Center)
                         Spacer(Modifier.height(14.dp))
                         Pill("Quit", Modifier.fillMaxWidth(), false, onExit)
@@ -577,7 +578,7 @@ fun bankResult(
                         .padding(horizontal = 22.dp, vertical = 22.dp),
                         horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("YOU'RE READY", color = Mat.Cream, fontFamily = Display,
-                            fontWeight = FontWeight.Bold, fontSize = 28.sp, letterSpacing = 2.sp)
+                            fontWeight = FontWeight.Medium, fontSize = 28.sp, letterSpacing = 2.sp)
                         Text("Tap, hold, swipe. Fill fever for a shield.",
                             color = Mat.Cream.copy(alpha = .85f), fontSize = 14.sp,
                             textAlign = TextAlign.Center,
@@ -612,7 +613,7 @@ fun bankResult(
             Text("YOU", color = Mat.Rose, fontFamily = Display,
                 fontSize = 10.sp, letterSpacing = 2.sp)
             Text("%,d".format(g.shown.toInt()), color = Mat.Cream,
-                fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                fontFamily = Display, fontWeight = FontWeight.Medium, fontSize = 15.sp)
         }
         Spacer(Modifier.height(3.dp))
         GameBar((g.shown / l.max).toFloat().coerceIn(0f, 1f),
@@ -631,7 +632,7 @@ fun bankResult(
                     !opp.present -> "OFFLINE"
                     else -> "%,d".format(opp.score)
                 },
-                color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
         }
         Spacer(Modifier.height(3.dp))
         GameBar((opp.score.toFloat() / l.max).coerceIn(0f, 1f),
@@ -639,7 +640,7 @@ fun bankResult(
         if (opp.state == 0 && opp.combo > 1) Text(
             "${opp.name} x${opp.combo} combo",
             color = Mat.Cream.copy(alpha = .82f), fontSize = 11.sp,
-            fontWeight = FontWeight.Bold, maxLines = 1,
+            fontWeight = FontWeight.Medium, maxLines = 1,
             modifier = Modifier.padding(top = 5.dp))
     }
     // Synced countdown to the music itself (startAt), then the
@@ -650,13 +651,13 @@ fun bankResult(
             Column(horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.gameSurface(Mat.Panel, radius = 28.dp)
                     .padding(horizontal = 34.dp, vertical = 24.dp)) {
-                Text(l.title, color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold,
+                Text(l.title, color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Medium,
                     fontSize = 20.sp, maxLines = 2, textAlign = TextAlign.Center)
                 Text("vs ${opp.name}", color = Mat.Rose, fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    fontWeight = FontWeight.Medium, maxLines = 1,
                     modifier = Modifier.padding(top = 4.dp))
                 Text("${((remainMs + 999) / 1000).coerceIn(1, 9)}",
-                    color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 76.sp,
+                    color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 76.sp,
                     modifier = Modifier.padding(top = 8.dp))
             }
         }
@@ -707,8 +708,8 @@ val fresh = runCatching { AchEngine.evaluate(HistoryDb.get(ctx), System.currentT
                     else ChunkyIcon("disc", Mat.Rose, 30.dp)
                 }
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text(l.title, color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 19.sp, maxLines = 2, lineHeight = 23.sp)
-                    Text(l.artist, color = Mat.Cream.copy(alpha = .9f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                    Text(l.title, color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Medium, fontSize = 19.sp, maxLines = 2, lineHeight = 23.sp)
+                    Text(l.artist, color = Mat.Cream.copy(alpha = .9f), fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2)
                 }
                 GameChip(TIER_NAMES[l.tier], selected = true) {}
             }
@@ -747,7 +748,7 @@ val fresh = runCatching { AchEngine.evaluate(HistoryDb.get(ctx), System.currentT
                         ChunkyIcon("medal", Color(0xFF3A0A17), 34.dp)
                         Text(StatMath.medalName(medal).uppercase(), color = Color(0xFF3A0A17), fontFamily = Display, fontSize = 9.sp, lineHeight = 11.sp, letterSpacing = 1.sp, maxLines = 2, textAlign = TextAlign.Center)
                     } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("${(pct * 100).toInt()}%", color = Color(0xFF0B0B0E), fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 27.sp, lineHeight = 29.sp)
+                        Text("${(pct * 100).toInt()}%", color = Color(0xFF0B0B0E), fontFamily = Display, fontWeight = FontWeight.Medium, fontSize = 27.sp, lineHeight = 29.sp)
                         Text("SCORE", color = Color(0xFF0B0B0E).copy(alpha = .75f), fontFamily = Display, fontSize = 9.sp, letterSpacing = 2.sp)
                     }
                 }
@@ -765,15 +766,15 @@ val fresh = runCatching { AchEngine.evaluate(HistoryDb.get(ctx), System.currentT
             Text("%,d".format(sc), color = Mat.Cream, fontFamily = Agu, fontSize = 62.sp)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (sc > prevBest) GameSticker("New Best", color = Mat.Gold, textColor = Mat.Plum, tilt = -4f)
-                else if (prevBest > 0) Text("BEST %,d".format(prevBest), color = Mat.Cream.copy(alpha = .88f), fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 2.sp)
+                else if (prevBest > 0) Text("BEST %,d".format(prevBest), color = Mat.Cream.copy(alpha = .88f), fontWeight = FontWeight.Medium, fontSize = 12.sp, letterSpacing = 2.sp)
                 Stars(stars, 22.sp)
             }
             // R15: no next-star / next-medal explanation line.
             Row(Modifier.padding(top = 12.dp).fillMaxWidth().gameSurface(Mat.Panel, radius = 18.dp).padding(vertical = 12.dp), Arrangement.SpaceEvenly) {
-                listOf("PERFECT" to g.cnt[0], "GREAT" to g.cnt[1], "OK" to g.cnt[2], "MISS" to g.cnt[3], "COMBO" to g.maxC).forEach { (n, v) ->
+                listOf("PERFECT+" to g.cnt[5], "PERFECT" to (g.cnt[0] - g.cnt[5]), "GREAT" to g.cnt[1], "MISSED" to g.cnt[3], "COMBO" to g.maxC).forEach { (n, v) ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("$v", color = if (n == "MISS" && v > 0) (if (Mat.light) Color(0xFFFFD166) else Color(0xFFFF8A8A)) else Color.White, fontFamily = Display, fontSize = 22.sp)
-                        Text(n, color = Mat.Cream.copy(alpha = .85f), fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 1.sp)
+                        Text(n, color = Mat.Cream.copy(alpha = .85f), fontWeight = FontWeight.Medium, fontSize = 10.sp, letterSpacing = 1.sp)
                     }
                 }
             }
@@ -834,10 +835,10 @@ val fresh = runCatching { AchEngine.evaluate(HistoryDb.get(ctx), System.currentT
                             modifier = Modifier.padding(start = 10.dp).weight(1f))
                         GameChip(TIER_NAMES[l.tier], selected = true) {}
                     }
-                    Text(l.title, color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                    Text(l.title, color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Medium, fontSize = 18.sp,
                         lineHeight = 22.sp, modifier = Modifier.padding(top = 10.dp))
                     Text(l.artist, color = Mat.Cream.copy(alpha = .9f), fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold)
+                        fontWeight = FontWeight.Medium)
                     Spacer(Modifier.height(14.dp))
                     if (txt == "Loading…" || txt == "Offline") {
                         Text(txt, color = Mat.Cream, fontFamily = Display, fontSize = 15.sp,
@@ -854,7 +855,7 @@ val fresh = runCatching { AchEngine.evaluate(HistoryDb.get(ctx), System.currentT
                                 Text(line, color = Mat.Rose, fontFamily = Display, fontSize = 12.sp,
                                     letterSpacing = 3.sp, modifier = Modifier.padding(bottom = 6.dp))
                             else -> Text(line, color = Mat.Cream, fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.Medium,
                                 modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)
                                     .gameSurface(Mat.Cream.copy(alpha = .12f), radius = 14.dp)
                                     .padding(horizontal = 14.dp, vertical = 10.dp))
@@ -863,6 +864,27 @@ val fresh = runCatching { AchEngine.evaluate(HistoryDb.get(ctx), System.currentT
                     }
                     Spacer(Modifier.height(14.dp))
                     Pill("Close", Modifier.fillMaxWidth(), true) { board = null }
+                }
+            }
+            if (!failed && !sp.getBoolean("gh_star_prompted", false)) {
+                var showStar by remember { mutableStateOf(true) }
+                if (showStar) Row(Modifier.padding(top = 12.dp).fillMaxWidth()
+                    .gameSurface(Mat.Panel, radius = 18.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    ChunkyIcon("star", Mat.Gold, 26.dp)
+                    Text("Enjoying the beta? Star AfroTap on GitHub",
+                        color = Mat.Cream, fontWeight = FontWeight.Medium,
+                        fontSize = 14.sp, modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
+                    GameChip("Star", selected = true) {
+                        sp.edit().putBoolean("gh_star_prompted", true).apply(); showStar = false
+                        runCatching { ctx.startActivity(android.content.Intent(
+                            android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse("https://github.com/aburosinzu/afrotap"))) }
+                    }
+                    GameChip("Later", selected = false) {
+                        sp.edit().putBoolean("gh_star_prompted", true).apply(); showStar = false
+                    }
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -896,7 +918,7 @@ val fresh = runCatching { AchEngine.evaluate(HistoryDb.get(ctx), System.currentT
                     Column(horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.graphicsLayer { scaleX = popScale.value; scaleY = popScale.value }) {
                         ChunkyIcon("upgrade", Mat.Gold, 72.dp)
-                        Text("LEVEL UP", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 54.sp, letterSpacing = 3.sp)
+                        Text("LEVEL UP", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 54.sp, letterSpacing = 3.sp)
                         Text("Level $levelUp", color = Mat.Rose, fontFamily = Display, fontSize = 20.sp, letterSpacing = 2.sp)
                     }
                     ParticleBurst(Modifier.fillMaxSize(), seed = levelUp * 13)
@@ -907,45 +929,130 @@ val fresh = runCatching { AchEngine.evaluate(HistoryDb.get(ctx), System.currentT
 }
 
 /**
- * Start dialog (R7-8, R8-5): a SMALL popup over the dimmed game — no
- * full-screen blur. Disc, Agu title (wraps complete), artist, difficulty +
- * best, white Start pill, glass Back.
+ * Start scene: song disc centred in its circle up top, preset
+ * tiles sitting on the Perfect line (lanes 0 and 2). The song
+ * starts only when BOTH preset tiles are pressed together —
+ * "Press both tiles" is the prompt, and it lights up if a single
+ * tap (or a wait) shows the player has not got it yet. One-hand
+ * mode (accessibility) starts on either tile instead.
  */
 @Composable fun StartPanel(l: Launch, sp: SharedPreferences, onStart: () -> Unit, onExit: () -> Unit) {
     val art = l.th.cover
     val best = readBest(sp, l.name, l.tier, l.max)?.split("|")
-    // V38 opaque dialog: heavy dim, solid card — the game
-    // behind never bleeds through either layer
-    Box(Modifier.fillMaxSize().background(
-            (if (Mat.light) Mat.Plum else Color.Black).copy(alpha = if (Mat.light) .68f else .88f))
-        .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } },
-        Alignment.Center) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background((if (Mat.light) lerp(Mat.Bright, Color.Black, .42f) else Mat.Panel).copy(alpha = 1f))
-            .border(1.dp, Mat.Cream.copy(alpha = .38f), RoundedCornerShape(28.dp))
-            .padding(horizontal = 22.dp, vertical = 22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(140.dp)) { Disc(art, l.th.stages[0], Modifier.fillMaxSize()) }
-            Text(l.title.uppercase(), color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 27.sp,
-                lineHeight = 32.sp, textAlign = TextAlign.Center, maxLines = 3,
-                modifier = Modifier.padding(top = 16.dp))
-            Text(l.artist, color = Mat.Cream.copy(alpha = .92f), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 2,
-                textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
-            Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GameChip(TIER_NAMES[l.tier], selected = true) {}
-                if (best != null) {
-                    Stars(best.getOrNull(0)?.toIntOrNull() ?: 0, 16.sp)
-                    Text("BEST %,d".format(best.getOrNull(1)?.toIntOrNull() ?: 0), color = Mat.Cream,
-                        fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                } else Text("NOT PLAYED YET", color = Mat.Cream.copy(alpha = .88f), fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp, letterSpacing = 2.sp)
+    val oneHand = !sp.getBoolean("two", true)
+    val held = remember { mutableStateMapOf<Long, Int>() }
+    var fired by remember { mutableStateOf(false) }
+    var hintLit by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(2500); hintLit = true }
+    fun fire() { if (!fired) { fired = true; onStart() } }
+    BoxWithConstraints(Modifier.fillMaxSize()
+        .background(Color.Black.copy(alpha = .38f))
+        .pointerInput(oneHand) {
+            awaitPointerEventScope {
+                while (true) {
+                    val e = awaitPointerEvent()
+                    for (c in e.changes) {
+                        if (c.isConsumed) continue // Back pill
+                        val tileW = size.width * .27f; val tileH = tileW * .72f
+                        val cy = size.height * .72f
+                        val lane = listOf(0, 2).firstOrNull { ln ->
+                            val cx = size.width * (.5f + (ln - 1) * .315f)
+                            abs(c.position.x - cx) <= tileW / 2 + 24f &&
+                                abs(c.position.y - cy) <= tileH / 2 + 24f
+                        }
+                        if (c.pressed && !c.previousPressed) {
+                            if (lane != null) {
+                                held[c.id.value] = lane
+                                if (oneHand || held.values.toSet().containsAll(listOf(0, 2))) fire()
+                            } else if (c.position.y < size.height * .86f) hintLit = true
+                        } else if (!c.pressed && c.previousPressed) {
+                            if (held.remove(c.id.value) != null && !fired) hintLit = true
+                        }
+                        c.consume()
+                    }
+                }
             }
-            Spacer(Modifier.height(18.dp))
-            Pill("Start", Modifier.fillMaxWidth(), true, onStart)
-            Spacer(Modifier.height(10.dp))
-            Pill("Back", Modifier.fillMaxWidth(), false) { Sfx.play("back", .45f); onExit() }
+        }) {
+        // disc centred exactly in the game-canvas circle
+        // (centre .50W/.10H, radius .21W) — restored opaque so
+        // it cannot vanish under the dim overlay again
+        val discD = maxWidth * .42f
+        Box(Modifier.offset(x = maxWidth * .29f, y = maxHeight * .10f - discD / 2)
+            .size(discD).clip(CircleShape)
+            .background(Brush.radialGradient(listOf(
+                lerp(l.th.stages[0], Color.White, .25f),
+                lerp(l.th.stages[0], Color.Black, .55f))))
+            .border(3.dp, Mat.Cream.copy(alpha = .85f), CircleShape)) {
+            if (art != null) Image(art, null, Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop)
+            // vinyl grooves + centre hole over the cover
+            Canvas(Modifier.fillMaxSize()) {
+                val c = Offset(size.width / 2, size.height / 2)
+                for (f in listOf(.96f, .82f, .68f, .54f))
+                    drawCircle(Color.Black.copy(alpha = .28f),
+                        size.width / 2 * f, c, style = Stroke(2f))
+                drawCircle(Color.Black.copy(alpha = .55f), size.width * .055f, c)
+                drawCircle(Mat.Cream.copy(alpha = .9f), size.width * .018f, c)
+            }
+            // dark cap so artist/title stay readable on the cover
+            Box(Modifier.fillMaxWidth().fillMaxHeight(.48f)
+                .background(Brush.verticalGradient(listOf(
+                    Color.Black.copy(alpha = .68f), Color.Transparent))))
+        }
+        Column(Modifier.align(Alignment.TopCenter).statusBarsPadding()
+            .padding(horizontal = 28.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(l.artist, color = Mat.Cream.copy(alpha = .92f),
+                fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
+            Text(l.title, color = Mat.Cream, fontFamily = Display,
+                fontWeight = FontWeight.SemiBold, fontSize = 30.sp, lineHeight = 34.sp,
+                textAlign = TextAlign.Center, maxLines = 2,
+                modifier = Modifier.padding(top = 2.dp))
+        }
+        Row(Modifier.align(Alignment.TopCenter)
+            .offset(y = maxHeight * .10f + discD / 2 + 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            GameChip(TIER_NAMES[l.tier], selected = true) {}
+            if (best != null) {
+                Stars(best.getOrNull(0)?.toIntOrNull() ?: 0, 18.sp)
+                Text("BEST %,d".format(best.getOrNull(1)?.toIntOrNull() ?: 0),
+                    color = Mat.Cream, fontFamily = Display,
+                    fontWeight = FontWeight.Medium, fontSize = 15.sp)
+            } else Text("NOT PLAYED YET", color = Mat.Cream.copy(alpha = .88f),
+                fontWeight = FontWeight.Medium, fontSize = 11.sp, letterSpacing = 2.sp)
+        }
+        // preset tiles on the Perfect line; a held tile lights
+        val tileW = maxWidth * .27f; val tileH = tileW * .72f
+        listOf(0, 2).forEach { lane ->
+            val isHeld = held.values.contains(lane)
+            Box(Modifier.offset(x = maxWidth * (.5f + (lane - 1) * .315f) - tileW / 2,
+                    y = maxHeight * .72f - tileH / 2)
+                .size(tileW, tileH)
+                .graphicsLayer { val sc = if (isHeld) .96f else 1f; scaleX = sc; scaleY = sc }
+                .clip(RoundedCornerShape(16.dp))
+                .background(Brush.verticalGradient(listOf(
+                    if (isHeld) lerp(l.th.stages[0], Color.White, .45f) else l.th.stages[0],
+                    lerp(l.th.stages[0], Color.Black, if (isHeld) .15f else .45f))))
+                .border(if (isHeld) 3.dp else 2.dp,
+                    if (isHeld) Mat.Gold else Mat.Cream.copy(alpha = .85f),
+                    RoundedCornerShape(16.dp)),
+                Alignment.Center) {
+                Box(Modifier.fillMaxWidth(.72f).height(5.dp)
+                    .clip(RoundedCornerShape(3.dp)).background(Mat.Cream))
+            }
+        }
+        Text("P E R F E C T", color = Mat.Cream.copy(alpha = .75f),
+            fontFamily = Display, fontSize = 12.sp, letterSpacing = 3.sp,
+            modifier = Modifier.align(Alignment.TopCenter)
+                .offset(y = maxHeight * .72f + tileH * .62f))
+        Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+            .padding(bottom = 34.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(if (oneHand) "PRESS A TILE" else "PRESS BOTH TILES",
+                color = if (hintLit) Mat.Gold else Mat.Cream, fontFamily = Display,
+                fontWeight = FontWeight.SemiBold, fontSize = 26.sp, letterSpacing = 4.sp)
+            Spacer(Modifier.height(12.dp))
+            Pill("Back", Modifier.width(150.dp), false) { Sfx.play("back", .45f); onExit() }
         }
     }
 }
@@ -959,9 +1066,9 @@ val fresh = runCatching { AchEngine.evaluate(HistoryDb.get(ctx), System.currentT
         BackHandler { onDone(null) }
         DisposableEffect(Unit) { player.start(); onDispose { player.release() } }
         LaunchedEffect(Unit) {
-            delay(19500)
-            val e = errs.drop(6).sorted()
-            if (e.size >= 12) {
+            delay(10500)
+            val e = errs.drop(2).sorted()
+            if (e.size >= 6) {
                 val med = e[e.size / 2]; val mad = e.map { abs(it - med) }.sorted()[e.size / 2].coerceAtLeast(.008)
                 val keep = e.filter { abs(it - med) <= 2.5 * mad }; val mean = keep.average(); val sd = sqrt(keep.map { (it - mean) * (it - mean) }.average())
                 if (sd <= .035) result = (mean * 1000).roundToInt()
@@ -971,11 +1078,11 @@ val fresh = runCatching { AchEngine.evaluate(HistoryDb.get(ctx), System.currentT
         Box(Modifier.fillMaxSize().background(if (Mat.light) Mat.Bright else Night).pointerInput(Unit) {
             awaitPointerEventScope { while (true) { val e = awaitPointerEvent(); for (c in e.changes) if (c.pressed && !c.previousPressed && !finished) {
                 val t = player.time(c.uptimeMillis * 1_000_000L); val i = ((t - 1.5) / .7).roundToInt(); val er = t - (1.5 + i * .7)
-                if (i in 0..23 && abs(er) < .35) errs.add(er) } } }
+                if (i in 0..11 && abs(er) < .35) errs.add(er) } } }
         }, Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(24.dp)) {
-                Text("TAP ON EVERY CLICK", color = Mat.Cream, fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                Text("${errs.size} / 24", color = Mat.Cream.copy(alpha = .8f), fontSize = 16.sp)
+                Text("TAP ON EVERY CLICK", color = Mat.Cream, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp)
+                Text("${errs.size.coerceAtMost(12)} / 12", color = Mat.Cream.copy(alpha = .8f), fontSize = 16.sp)
             }
             if (finished) Panel(if (result != null) "Offset $result ms" else "Too uneven", "", if (result != null) listOf("Apply" to { onDone(result) }, "Retry" to { attempt++ }, "Cancel" to { onDone(null) }) else listOf("Retry" to { attempt++ }, "Cancel" to { onDone(null) }))
         }
@@ -1020,10 +1127,10 @@ fun readBest(sp: SharedPreferences, name: String, v: Int, max: Int): String? {
             .border(1.dp, Mat.Cream.copy(alpha = .38f), RoundedCornerShape(28.dp))
             .padding(horizontal = 22.dp, vertical = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("PAUSED", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 32.sp,
+            Text("PAUSED", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Medium, fontSize = 32.sp,
                 letterSpacing = 2.sp, textAlign = TextAlign.Center)
             Text(l.title, color = Mat.Cream.copy(alpha = .9f), fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                fontWeight = FontWeight.Medium, textAlign = TextAlign.Center,
                 maxLines = 3, modifier = Modifier.padding(top = 6.dp))
             Text(TIER_NAMES[l.tier], color = Mat.Rose, fontFamily = Display,
                 fontSize = 12.sp, letterSpacing = 2.sp, modifier = Modifier.padding(top = 2.dp))

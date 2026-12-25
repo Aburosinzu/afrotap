@@ -1101,7 +1101,7 @@ fun MatchHistoryPage(
                                         (row.opponentScore?.let {
                                             "%,d".format(it)
                                         } ?: "—"),
-                                    color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold,
+                                    color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.SemiBold,
                                     fontSize = 16.sp, maxLines = 1,
                                     modifier = Modifier.padding(top = 6.dp))
                                 Text("You – ${row.opponent}",
@@ -1274,6 +1274,13 @@ fun RacePage(
         // One-hand wins are marked separately and never feed
         // the two-hand win counter (no race advantage); the
         // room result itself is unchanged either way.
+        if (r.status == "finished") {
+            val key = "ranked_settled_${r.code}_${r.round}"
+            if (!sp.getBoolean(key, false)) {
+                sp.edit().putBoolean(key, true).apply()
+                Thread { runCatching { Backend.rankedSettle(sp, r.code) } }.start()
+            }
+        }
         if (r.status == "finished" && r.winnerId != null &&
             r.winnerId == ui.myUid && ui.myUid.isNotBlank()) {
             val mark = "${r.code}:${r.round}"
@@ -1803,7 +1810,7 @@ fun RacePage(
                 else JSONObject.NULL)
             .put("p_max_combo", g.maxC)
             .put("p_perfect", g.cnt[0]).put("p_great", g.cnt[1])
-            .put("p_ok", g.cnt[2]).put("p_miss", g.cnt[3])
+            .put("p_ok", g.cnt[2] + g.cnt[4]).put("p_miss", g.cnt[3])
             .put("p_note_count", launch.notes.size)
             .put("p_failed", quit || g.state == 2)
             .put("p_quit", quit)
@@ -2069,7 +2076,7 @@ fun RacePage(
                         ui.confirmLeave = true
                     else onExit()
                 }
-                Text("RACE", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold,
+                Text("RACE", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.SemiBold,
                     fontSize = 28.sp, letterSpacing = 3.sp,
                     modifier = Modifier.padding(start = 14.dp).weight(1f))
                 ui.room?.let { r ->
@@ -2172,7 +2179,7 @@ fun RacePage(
                                             r.winnerId == myId -> "You win"
                                             else -> "${r.opponent?.username ?: "Opponent"} wins"
                                         },
-                                        color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold,
+                                        color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.SemiBold,
                                         fontSize = 34.sp, maxLines = 2,
                                         textAlign = TextAlign.Center,
                                         modifier = Modifier.padding(top = 8.dp))
@@ -2191,7 +2198,7 @@ fun RacePage(
                                             fontFamily = Display, fontSize = 11.sp,
                                             letterSpacing = 2.sp)
                                         Text("%,d".format(myRes?.score ?: 0),
-                                            color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold,
+                                            color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.SemiBold,
                                             fontSize = 30.sp)
                                         Text(when {
                                             myRes?.quit == true -> "Quit"
@@ -2208,7 +2215,7 @@ fun RacePage(
                                             fontFamily = Display, fontSize = 11.sp,
                                             letterSpacing = 2.sp, maxLines = 1)
                                         Text("%,d".format(oppRes?.score ?: opp.score),
-                                            color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold,
+                                            color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.SemiBold,
                                             fontSize = 30.sp)
                                         Text(when {
                                             oppRes?.quit == true || r.oppQuit -> "Quit"
@@ -2383,7 +2390,7 @@ fun RacePage(
                                                     .padding(start = 12.dp)
                                                     .weight(1f)) {
                                                     Text(title, color = Mat.Cream,
-                                                        fontWeight = FontWeight.Bold,
+                                                        fontWeight = FontWeight.SemiBold,
                                                         fontSize = 15.sp, maxLines = 2)
                                                     Text(artist,
                                                         color = Mat.Cream

@@ -312,7 +312,7 @@ internal fun loadMe(ctx: Context, db: HistoryDb, sp: SharedPreferences): MeData 
             Column(Modifier.padding(start = 12.dp).weight(1f)) {
                 Text("RHYTHM PERSONALITY", color = MCream.copy(alpha = .75f),
                     fontFamily = Display, fontSize = 10.sp, letterSpacing = 2.sp)
-                NoClipTitle(d.identity.name, color = MGold, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 24.sp, maxLines = 2)
+                NoClipTitle(d.identity.name, color = MGold, fontFamily = Display, fontWeight = FontWeight.Medium, fontSize = 24.sp, maxLines = 2)
                 if (t.attempts >= 10 && d.identity.accuracy > 0.0)
                     Text("${(d.identity.accuracy * 100).toInt()}% average accuracy",
                         color = MCream.copy(alpha = .88f), fontSize = 12.sp, maxLines = 1)
@@ -416,7 +416,7 @@ val STAGE_COLOR: List<Color> get() =
             }
             Column(Modifier.padding(start = 14.dp).weight(1f)) {
                 NoClipTitle(title, color = MCream, fontFamily = Display, fontSize = 19.sp, maxLines = 3)
-                NoClipTitle(artist, color = MCream.copy(alpha = .92f), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 13.sp, maxLines = 2)
+                NoClipTitle(artist, color = MCream.copy(alpha = .92f), fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, fontSize = 13.sp, maxLines = 2)
                 Spacer(Modifier.padding(top = 5.dp))
                 GameSticker(STAGE_LABEL[stage] + if (stage >= 3) " medal" else " card", color = col, textColor = MForest, tilt = -3f)
             }
@@ -442,7 +442,7 @@ val STAGE_COLOR: List<Color> get() =
                         ChunkyIcon(ic, Mat.Rose, 20.dp)
                         Column(Modifier.padding(start = 8.dp)) {
                             NoClipTitle(v, color = MCream, fontFamily = Display, fontSize = 13.sp, maxLines = 2)
-                            NoClipTitle(n, color = MCream.copy(alpha = .85f), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 10.sp, maxLines = 2)
+                            NoClipTitle(n, color = MCream.copy(alpha = .85f), fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, fontSize = 10.sp, maxLines = 2)
                         }
                     }
                 }
@@ -471,7 +471,7 @@ val STAGE_COLOR: List<Color> get() =
         GenreRow(sp, f, title, artist)
         // Music DNA: tempo / energy / vocal tags from the song's own analysis
         Spacer(Modifier.padding(top = 14.dp))
-        Text("MUSIC DNA", color = MCream.copy(alpha = .92f), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.sp)
+        Text("MUSIC DNA", color = MCream.copy(alpha = .92f), fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, fontSize = 11.sp, letterSpacing = 1.sp)
         Spacer(Modifier.padding(top = 6.dp))
         if (dna.isEmpty()) Text("No DNA yet", color = MCream.copy(alpha = .88f), fontSize = 12.sp)
         else Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {

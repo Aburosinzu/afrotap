@@ -2440,6 +2440,14 @@ object Backend {
      *  isNotSetup() until MATCH_HISTORY.sql is run, which the
      *  history UI turns into plain "Match history not set up yet"
      *  (rooms keep the old leave/expiry behaviour until then). */
+    // ---------- ranked match (RANKED.sql) ----------
+    fun rankedStatus(sp: SharedPreferences): JSONObject = rpc(sp, "ranked_status")
+    fun rankedQueueJoin(sp: SharedPreferences): JSONObject = rpc(sp, "ranked_queue_join")
+    fun rankedQueueLeave(sp: SharedPreferences) { rpc(sp, "ranked_queue_leave") }
+    fun rankedSettle(sp: SharedPreferences, code: String) {
+        rpc(sp, "ranked_settle", JSONObject().put("p_code", code))
+    }
+
     fun matchHistory(sp: SharedPreferences, limit: Int = 30): JSONArray =
         rpcArray(sp, "list_match_history", JSONObject().put("p_limit", limit))
 

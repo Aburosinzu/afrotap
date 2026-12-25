@@ -1735,7 +1735,7 @@ private fun ytLoadCover(ctx: Context, song: YtSong): Bitmap? {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(ytDisplayTitle(song.title), color = Mat.Cream,
-                fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 2)
+                fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 2)
             Text(listOf(ytDisplayArtist(song.artist), song.album,
                 song.durationText).filter { it.isNotBlank() }
                 .joinToString("  ·  "),
@@ -1966,7 +1966,7 @@ private fun ytLoadCover(ctx: Context, song: YtSong): Bitmap? {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
             .padding(horizontal = 20.dp, vertical = 14.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text("FIND SONGS", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold,
+                Text("FIND SONGS", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.SemiBold,
                     fontSize = 24.sp, letterSpacing = 2.sp, modifier = Modifier.weight(1f))
                 if (showFeed) GameIconButton("swap", color = Mat.PanelHi,
                     iconColor = Mat.Cream, size = 44.dp) { refreshFeed() }
@@ -2035,7 +2035,7 @@ private fun ytLoadCover(ctx: Context, song: YtSong): Bitmap? {
                         YtCoverThumb(song)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(ytDisplayTitle(song.title), color = Mat.Cream, fontWeight = FontWeight.Bold,
+                            Text(ytDisplayTitle(song.title), color = Mat.Cream, fontWeight = FontWeight.SemiBold,
                                 fontSize = 16.sp, maxLines = 2)
                             // V29 plain label on variant rows
                             // (Live / Remix / Cover / ...) so the
@@ -2064,10 +2064,10 @@ private fun ytLoadCover(ctx: Context, song: YtSong): Bitmap? {
         confirm?.let { stream ->
             val chosen = stream.formats.maxByOrNull { it.bitrate } ?: stream.formats.first()
             GameDialog(onDismiss = { confirm = null }) {
-                Text("DOWNLOAD SONG?", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 21.sp,
+                Text("DOWNLOAD SONG?", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 21.sp,
                     letterSpacing = 1.sp)
                 Spacer(Modifier.height(8.dp))
-                Text(ytDisplayTitle(stream.song.title), color = Mat.Cream, fontWeight = FontWeight.Bold,
+                Text(ytDisplayTitle(stream.song.title), color = Mat.Cream, fontWeight = FontWeight.Medium,
                     fontSize = 16.sp)
                 Text(ytDisplayArtist(stream.song.artist), color = Mat.Cream.copy(alpha = .85f), fontSize = 13.sp)
                 ytVariantLabel(stream.song)?.let { label ->
@@ -2108,10 +2108,10 @@ private fun ytLoadCover(ctx: Context, song: YtSong): Bitmap? {
         // download progress + cancel
         downloading?.let { stream ->
             GameDialog(onDismiss = { }) {
-                Text("DOWNLOADING", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 21.sp,
+                Text("DOWNLOADING", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 21.sp,
                     letterSpacing = 1.sp)
                 Spacer(Modifier.height(8.dp))
-                Text(ytDisplayTitle(stream.song.title), color = Mat.Cream, fontWeight = FontWeight.Bold,
+                Text(ytDisplayTitle(stream.song.title), color = Mat.Cream, fontWeight = FontWeight.Medium,
                     fontSize = 15.sp)
                 Text(ytDisplayArtist(stream.song.artist), color = Mat.Cream.copy(alpha = .85f), fontSize = 12.sp)
                 Spacer(Modifier.height(16.dp))

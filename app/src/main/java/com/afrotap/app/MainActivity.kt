@@ -1196,7 +1196,7 @@ fun listSongs(c: Context): List<File> =
                         Stars(best?.first ?: 0, 22.sp)
                         Text(if (best != null) "BEST %,d".format(best.second) else "NOT PLAYED YET",
                             color = Mat.Cream, fontFamily = Display, fontSize = 13.sp,
-                            letterSpacing = 2.sp, fontWeight = FontWeight.Bold,
+                            letterSpacing = 2.sp, fontWeight = FontWeight.Medium,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(top = 5.dp))
                         Box(Modifier.padding(top = 9.dp)
@@ -1205,7 +1205,7 @@ fun listSongs(c: Context): List<File> =
                             Text(if (tier in 0..2) TIER_NAMES[tier].uppercase() else "···",
                                 color = Mat.OnAccent, fontFamily = Display,
                                 fontSize = 11.sp, letterSpacing = 1.5.sp,
-                                fontWeight = FontWeight.Bold, maxLines = 1)
+                                fontWeight = FontWeight.Medium, maxLines = 1)
                         }
                     }
                     Spacer(Modifier.weight(if (heroIsCassette(sp)) 1f else 1.45f))
@@ -1268,7 +1268,7 @@ fun listSongs(c: Context): List<File> =
             }
             "songs" -> AdaptiveBackdrop(accent, accent2) { Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 70.dp)) {
                 Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Text("ALL SONGS", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 28.sp, letterSpacing = 3.sp)
+                    Text("ALL SONGS", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 28.sp, letterSpacing = 3.sp)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Box(Modifier.clip(CircleShape).clickable { go("identity") }) { Avatar(sp.getInt("avatar", 0), 40.dp) }
                         GameChip("Discover", selected = true, color = Mat.Burgundy) { showWheel = true }
@@ -1316,10 +1316,10 @@ fun listSongs(c: Context): List<File> =
                     }.sortedBy { it.title.lowercase() }
                 if (songs.isEmpty() && visibleGhosts.isEmpty())
                     Text("Add a FLAC, WAV, M4A, OPUS or MP3", color = Mat.Cream.copy(alpha = .7f), fontSize = 14.sp, modifier = Modifier.weight(1f).padding(top = 24.dp))
-                if (songs.isNotEmpty() || visibleGhosts.isNotEmpty()) LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (songs.isNotEmpty() || visibleGhosts.isNotEmpty()) LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     items(shown.size) { j ->
                         val i = songs.indexOf(shown[j].second); if (i < 0) return@items
-                        if (shown[j].first.isNotEmpty() && (j == 0 || shown[j - 1].first != shown[j].first)) Text(shown[j].first, color = Mat.Rose, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 6.dp))
+                        if (shown[j].first.isNotEmpty() && (j == 0 || shown[j - 1].first != shown[j].first)) Text(shown[j].first, color = Mat.Rose, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(vertical = 6.dp))
                         val f = songs[i]; val thumb = remember(f.name) { loadThumb(ctx, f.name) }; val (t1, a1) = remember(f.name) { songInfo(ctx, f) }
                         // best medal across versions, from best score / that version's max (shared StatMath API)
                         val medal = (0..2).mapNotNull { mv -> readBest(sp, f.name, mv, tierMax(mv))?.split("|")?.getOrNull(1)?.toDoubleOrNull()?.div(tierMax(mv)) }
@@ -1329,12 +1329,12 @@ fun listSongs(c: Context): List<File> =
                         val libTier = storedNaturalTier(sp, f.name); val libBest = songBest(sp, f.name)
                         Row(Modifier.fillMaxWidth().gameSurface(if (i == idx) Mat.PanelHi else Mat.Panel, radius = 18.dp)
                             .clickable { cur = i; sp.edit().putInt("cur", i).apply(); go("home") }
-                            .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            .padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                             // V39: title/artist wrap on their own lines,
                             // never clipped by the action buttons; meta
                             // is one quiet line under them.
-                            Box(Modifier.size(52.dp).gameSurface(Color(0xFF160A10), radius = 26.dp), Alignment.Center) {
-                                if (thumb != null) Image(thumb, null, Modifier.size(46.dp).clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                            Box(Modifier.size(44.dp).gameSurface(Color(0xFF160A10), radius = 22.dp), Alignment.Center) {
+                                if (thumb != null) Image(thumb, null, Modifier.size(39.dp).clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                                 else ChunkyIcon("disc", Mat.Rose, 30.dp)
                             }; Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f).padding(end = 8.dp)) {
@@ -1342,7 +1342,7 @@ fun listSongs(c: Context): List<File> =
                                 // horizontally on one line instead
                                 // of wrapping/clipping.
                                 SongMarqueeText(t1, Mat.Cream, 16.sp,
-                                    fontWeight = FontWeight.Bold, lineHeight = 20.sp)
+                                    fontWeight = FontWeight.SemiBold, lineHeight = 20.sp)
                                 SongMarqueeText(a1, Mat.Cream.copy(alpha = .9f), 13.sp,
                                     fontWeight = FontWeight.Medium, lineHeight = 17.sp)
                                 val pc = sp.getInt("plays_${f.name}", 0)
@@ -1373,17 +1373,17 @@ fun listSongs(c: Context): List<File> =
                                         color = Mat.Gold, fontSize = 12.sp, maxLines = 1)
                                 }
                             }
-                            LibraryRowActions(lib, f.name, size = 36.dp) { pendingSong = f.name; showNewList = true }
+                            LibraryRowActions(lib, f.name, size = 32.dp) { pendingSong = f.name; showNewList = true }
                             Box(Modifier.padding(start = 6.dp)) {
                                 // R4-1: never delete instantly — confirm first
-                                GameIconButton("x", color = Color(0xFF4A1420), iconColor = if (Mat.light) Color(0xFFFFD166) else Color(0xFFFF8A8A), size = 36.dp) { pendingDelete = f }
+                                GameIconButton("x", color = Color(0xFF4A1420), iconColor = if (Mat.light) Color(0xFFFFD166) else Color(0xFFFF8A8A), size = 32.dp) { pendingDelete = f }
                             }
                         }
                     }
                     if (visibleGhosts.isNotEmpty()) {
                         item {
                             Text("SAVED SONGS", color = Mat.Rose, fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.Medium,
                                 modifier = Modifier.padding(vertical = 6.dp))
                         }
                         items(visibleGhosts.size) { gi ->
@@ -1391,9 +1391,9 @@ fun listSongs(c: Context): List<File> =
                             Row(Modifier.fillMaxWidth()
                                 .gameSurface(Mat.Panel, radius = 18.dp)
                                 .clickable { findOnly(g.title, g.artist) }
-                                .padding(12.dp),
+                                .padding(horizontal = 10.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(58.dp)
+                                Box(Modifier.size(44.dp)
                                     .gameSurface(Color(0xFF160A10), radius = 29.dp),
                                     Alignment.Center) {
                                     ChunkyIcon("disc",
@@ -1402,7 +1402,7 @@ fun listSongs(c: Context): List<File> =
                                 Spacer(Modifier.width(14.dp))
                                 Column(Modifier.weight(1f).padding(end = 8.dp)) {
                                     SongMarqueeText(g.title, Mat.Cream, 16.sp,
-                                        fontWeight = FontWeight.Bold, lineHeight = 20.sp)
+                                        fontWeight = FontWeight.SemiBold, lineHeight = 20.sp)
                                     SongMarqueeText(g.artist, Mat.Cream.copy(alpha = .9f), 13.sp,
                                         fontWeight = FontWeight.Medium, lineHeight = 17.sp)
                                     Row(Modifier.padding(top = 3.dp),
@@ -1436,7 +1436,7 @@ fun listSongs(c: Context): List<File> =
                     val (dt, da) = remember(f.name) { songInfo(ctx, f) }
                     GameDialog(onDismiss = { pendingDelete = null }) {
                         // R7-3: confirmation only — title + song name, no paragraph
-                        Text("DELETE SONG?", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 21.sp, letterSpacing = 1.sp)
+                        Text("DELETE SONG?", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Medium, fontSize = 21.sp, letterSpacing = 1.sp)
                         Spacer(Modifier.padding(top = 6.dp))
                         Text("\u201C$dt\u201D — $da", color = Mat.Cream.copy(alpha = .8f), fontSize = 14.sp, maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
@@ -1469,7 +1469,7 @@ fun listSongs(c: Context): List<File> =
             "set" -> AdaptiveBackdrop(accent, accent2) {
                 Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 78.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                        Text("SETTINGS", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 28.sp, letterSpacing = 3.sp)
+                        Text("SETTINGS", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 28.sp, letterSpacing = 3.sp)
                         SettingsGear(active = true) { goBack() }
                     }
                     var two by remember { mutableStateOf(sp.getBoolean("two", true)) }
@@ -1690,7 +1690,7 @@ fun listSongs(c: Context): List<File> =
                 showSavePrompt = false
             }
         }) {
-            Text("SAVE ACCOUNT", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold,
+            Text("SAVE ACCOUNT", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.SemiBold,
                 fontSize = 21.sp, letterSpacing = 1.sp)
             Spacer(Modifier.height(8.dp))
             Spacer(Modifier.height(16.dp))
@@ -1734,9 +1734,9 @@ fun listSongs(c: Context): List<File> =
         if (showCalibrationIntro && !calibratingFirstRun && busy.isEmpty() &&
             screen == "home") GameDialog(onDismiss = { finishCalibrationIntro() }) {
             Text("FIRST, LET'S CALIBRATE", color = Mat.Cream,
-                fontFamily = Display, fontWeight = FontWeight.Bold,
+                fontFamily = Display, fontWeight = FontWeight.Medium,
                 fontSize = 21.sp, letterSpacing = 1.sp)
-            Text("Tap along to 24 clicks.",
+            Text("Tap along to 12 clicks.",
                 color = Mat.Cream.copy(alpha = .85f), fontSize = 14.sp,
                 modifier = Modifier.padding(top = 8.dp))
             Spacer(Modifier.height(18.dp))
@@ -1786,7 +1786,7 @@ fun listSongs(c: Context): List<File> =
                 }
             }) {
                 Text("UPDATE AVAILABLE", color = Mat.Cream,
-                    fontFamily = Display, fontWeight = FontWeight.Bold,
+                    fontFamily = Display, fontWeight = FontWeight.SemiBold,
                     fontSize = 21.sp, letterSpacing = 1.sp)
                 Text("AfroTap ${update.version} is out. You are on " +
                     "${UpdateCheck.currentVersion(ctx)}.",
@@ -1857,7 +1857,7 @@ fun listSongs(c: Context): List<File> =
             }
         }
         if (showAddSheet) GameDialog(onDismiss = { showAddSheet = false }) {
-            Text("ADD A SONG", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 21.sp, letterSpacing = 1.sp)
+            Text("ADD A SONG", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, letterSpacing = 1.sp)
             Spacer(Modifier.height(16.dp))
             GameButton("From phone", Modifier.fillMaxWidth(), iconKind = "note") {
                 showAddSheet = false
@@ -1903,7 +1903,7 @@ fun listSongs(c: Context): List<File> =
         notice?.let { msg -> Panel(msg, "", listOf("OK" to { notice = null })) }
         pendingRestore?.let { text ->
             GameDialog(onDismiss = { pendingRestore = null }) {
-                Text("RESTORE BACKUP?", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 21.sp, letterSpacing = 1.sp, maxLines = 2)
+                Text("RESTORE BACKUP?", color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Medium, fontSize = 21.sp, letterSpacing = 1.sp, maxLines = 2)
                 Spacer(Modifier.height(8.dp))
                 Text("Replaces profile, scores and settings.", color = Mat.Cream.copy(alpha = .85f), fontSize = 14.sp, maxLines = 2)
                 Spacer(Modifier.height(16.dp))
@@ -1963,7 +1963,7 @@ fun listSongs(c: Context): List<File> =
             .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 78.dp)) {
             Row(Modifier.fillMaxWidth().padding(bottom = 12.dp),
                 Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text(title, color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 28.sp, letterSpacing = 3.sp)
+                Text(title, color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 28.sp, letterSpacing = 3.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     V13CoinPill(sp, Modifier.clip(RoundedCornerShape(999.dp)).clickable { onStore() })
                     SettingsGear { onSettings() }
@@ -2002,7 +2002,7 @@ fun listSongs(c: Context): List<File> =
             Column(Modifier.padding(start = 10.dp, end = 8.dp)
                 .widthIn(min = 100.dp, max = 190.dp)) {
                 Text(name, color = Color.White, fontFamily = Display,
-                    fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
+                    fontWeight = FontWeight.Medium, fontSize = 14.sp, maxLines = 1)
                 Row(Modifier.padding(top = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text("LV $lv", color = Blush, fontSize = 11.sp, fontFamily = Display, maxLines = 1)
@@ -2014,7 +2014,7 @@ fun listSongs(c: Context): List<File> =
                     // beside coins/bell/gear on a narrow phone.
                     Text(" ${st}d",
                         color = Color.White.copy(alpha = .85f), fontSize = 11.sp,
-                        fontFamily = Display, fontWeight = FontWeight.SemiBold,
+                        fontFamily = Display, fontWeight = FontWeight.Medium,
                         maxLines = 1)
                 }
             }
@@ -2038,7 +2038,7 @@ fun listSongs(c: Context): List<File> =
                 .border(1.5.dp, Color(0xFF14060B), CircleShape))
         }
         Text(label, color = Mat.Cream.copy(alpha = .82f), fontFamily = Display,
-            fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+            fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1,
             modifier = Modifier.padding(top = 3.dp))
     }
 }
@@ -2198,7 +2198,7 @@ private const val HOME_PAGER_LOOPS = 2000
 /** R10-6/V38/V41: home title + artist. Agu Display carries
  *  short titles (<=28 chars, glyphs Agu actually has) — the
  *  selective hero treatment; long or symbol-heavy titles stay
- *  Archivo ExtraBold (Display + FontWeight.Bold), legible
+ *  Archivo ExtraBold (Display + FontWeight.SemiBold), legible
  *  before decorative. Artist always Archivo. Font size steps
  *  down by length,
  *  then is verified by actually measuring the wrap at the real
@@ -2211,7 +2211,7 @@ private const val HOME_PAGER_LOOPS = 2000
     val useAgu = title.trim().length in 1..28 && title.all {
         it.code < 128 && (it.isLetterOrDigit() || it in " '&.,!?()-") }
     val titleFamily = if (useAgu) Agu else Display
-    val titleWeight = if (useAgu) FontWeight.Normal else FontWeight.Bold
+    val titleWeight = if (useAgu) FontWeight.Normal else FontWeight.SemiBold
     val sizeSp = remember(title, widthPx) {
         val start = when {
             title.trim().length <= 22 -> 30

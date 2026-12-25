@@ -58,7 +58,7 @@ val Night = Color(0xFF14060B); val Ink = Color(0xFF101219)
         horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         items.forEachIndexed { i, s -> Box(Modifier.weight(1f).then(if (i == sel) Modifier.gameSurface(if (Mat.light) Color.White else Mat.Burgundy, radius = 12.dp) else Modifier)
             .clickable { onSel(i) }.padding(vertical = 9.dp), Alignment.Center) {
-            Text(s.uppercase(), color = when { i == sel && Mat.light -> Mat.Burgundy; i == sel -> Mat.OnAccent; Mat.light -> Mat.Muted; else -> Mat.Cream }, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.sp) } }
+            Text(s.uppercase(), color = when { i == sel && Mat.light -> Mat.Burgundy; i == sel -> Mat.OnAccent; Mat.light -> Mat.Muted; else -> Mat.Cream }, fontWeight = FontWeight.Medium, fontSize = 12.sp, letterSpacing = 1.sp) } }
     }
 
 /** A vinyl record that spins slowly, with the song's cover art as its label. */
@@ -106,7 +106,7 @@ val Night = Color(0xFF14060B); val Ink = Color(0xFF101219)
                 else Brush.verticalGradient(listOf(Mat.Panel, Mat.Panel)))
             .border(1.dp, Color.White.copy(alpha = if (Mat.light) .38f else .28f), RoundedCornerShape(28.dp)).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(title.uppercase(), fontSize = 32.sp, fontFamily = Display, fontWeight = FontWeight.Bold, color = Mat.Cream, textAlign = TextAlign.Center, letterSpacing = 2.sp)
+            Text(title.uppercase(), fontSize = 32.sp, fontFamily = Display, fontWeight = FontWeight.Medium, color = Mat.Cream, textAlign = TextAlign.Center, letterSpacing = 2.sp)
             if (sub.isNotEmpty()) Text(sub, color = Mat.Cream.copy(alpha = .88f), fontSize = 13.sp, textAlign = TextAlign.Center)
             items.forEachIndexed { i, it -> Pill(it.first, Modifier.fillMaxWidth(.75f), i == 0, it.second) }
         }

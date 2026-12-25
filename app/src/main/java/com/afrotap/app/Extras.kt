@@ -82,7 +82,7 @@ val DAILY_POOL = listOf(
     DailyGoal("holds30", "hold", "Hit 30 hold notes", 30, "hand"),
     DailyGoal("fever2", "fever", "Arm the shield in 2 songs", 2, "bolt"),
     DailyGoal("shield1", "fever", "Finish after a shield save", 1, "heartwings"),
-    DailyGoal("nook1", "clean2", "Finish with no Ok judgements", 1, "sparks"),
+    DailyGoal("nook1", "clean2", "Finish with no Too Early/Late", 1, "sparks"),
     DailyGoal("score50k", "score", "Score 50,000 in one song", 50000, "score"),
     DailyGoal("daily", "daily", "Today's song goal", 1, "calendar"),
 )

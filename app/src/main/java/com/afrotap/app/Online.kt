@@ -152,6 +152,7 @@ fun OnlineHubPage(
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GameChip("Friends", tab == 0, iconKind = "user") { tab = 0 }
             GameChip("Race", tab == 1, iconKind = "bolt") { tab = 1 }
+            GameChip("Ranked", tab == 6, iconKind = "crown") { tab = 6 }
             GameChip("History", tab == 2, iconKind = "clock") { tab = 2 }
             GameChip("Challenges", tab == 3, iconKind = "target") { tab = 3 }
             GameChip("Popular", tab == 4, iconKind = "chart") { tab = 4 }
@@ -166,6 +167,7 @@ fun OnlineHubPage(
                 onChallenge("", title, artist)
             })
             4 -> PopularSongsPage(sp, onPickPopular, onPlaySong)
+            6 -> RankedPage(sp, onOpenRace)
             else -> TournamentPage(sp, onPlayTournament)
         }
     }
@@ -257,7 +259,7 @@ private fun SongRow(
                     .gameSurface(if (rank <= 3) Mat.Burgundy else Mat.PanelHi, radius = 13.dp),
                     Alignment.Center) {
                     Text("$rank", color = if (rank <= 3) Mat.OnAccent else Mat.Cream,
-                        fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 }
                 Spacer(Modifier.width(12.dp))
             }
@@ -273,7 +275,7 @@ private fun SongRow(
             }
             Column(horizontalAlignment = Alignment.End,
                 modifier = Modifier.padding(start = 10.dp)) {
-                Text(rightTop, color = Mat.Rose, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 16.sp,
+                Text(rightTop, color = Mat.Rose, fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
                     maxLines = 2)
                 if (medal > 0) MedalIcon(medal, 26.dp,
                     Modifier.padding(top = 4.dp))
@@ -362,7 +364,7 @@ fun FriendsPage(
                     Column(Modifier.padding(start = 12.dp).weight(1f)) {
                         Text("Your code", color = Mat.Cream.copy(alpha = .82f), fontSize = 11.sp)
                         Text(myCode.chunked(4).joinToString("-"), color = Mat.Cream,
-                            fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 20.sp, letterSpacing = 2.sp)
+                            fontFamily = Display, fontWeight = FontWeight.Medium, fontSize = 20.sp, letterSpacing = 2.sp)
                     }
                     ChunkyIcon("share", Mat.Rose, 22.dp)
                 }
@@ -588,7 +590,7 @@ private fun FriendDetail(
                             verticalAlignment = Alignment.CenterVertically) {
                             if (levelTitle != null) Text(levelTitle,
                                 color = Mat.OnAccent.copy(alpha = .92f), fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold, maxLines = 2,
+                                fontWeight = FontWeight.Medium, maxLines = 2,
                                 modifier = Modifier.weight(1f, fill = false))
                             val bestMedal = (4 downTo 1)
                                 .firstOrNull { medalCounts[it - 1] > 0 } ?: 0
@@ -631,7 +633,7 @@ private fun FriendDetail(
                         modifier = Modifier.padding(top = 6.dp))
                     if (label.isNotEmpty()) Text(label,
                         color = Mat.Cream.copy(alpha = .9f),
-                        fontWeight = FontWeight.SemiBold, fontSize = 10.sp,
+                        fontWeight = FontWeight.Medium, fontSize = 10.sp,
                         maxLines = 2)
                     else Spacer(Modifier.height(13.dp))
                 }
@@ -747,7 +749,7 @@ private fun FriendDetail(
                                 fontSize = 12.sp, maxLines = 1)
                         }
                         Text(fmt(row.optInt("score")), color = Mat.Rose,
-                            fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            fontFamily = Display, fontWeight = FontWeight.Medium, fontSize = 16.sp)
                     }
                 }
             }
@@ -884,7 +886,7 @@ fun PopularSongsPage(
                         Arrangement.SpaceBetween) {
                         Text("$rank. $user", color = Mat.Cream, fontSize = 14.sp,
                             maxLines = 1, modifier = Modifier.weight(1f))
-                        Text(fmt(score), color = Mat.Rose, fontFamily = Display, fontWeight = FontWeight.Bold,
+                        Text(fmt(score), color = Mat.Rose, fontFamily = Display, fontWeight = FontWeight.Medium,
                             fontSize = 15.sp)
                     }
                 }
@@ -1031,5 +1033,100 @@ fun TournamentPage(
             }
         }
         Spacer(Modifier.height(110.dp)) // tab-bar clearance
+    }
+}
+
+
+@Composable
+fun RankedPage(sp: SharedPreferences, onOpenRace: ((RaceRequest) -> Unit)?) {
+    var rating by remember { mutableIntStateOf(1000) }
+    var record by remember { mutableStateOf("") }
+    var board by remember { mutableStateOf<List<String>>(emptyList()) }
+    var state by remember { mutableStateOf("loading") } // loading ready searching setup offline
+    val scope = rememberCoroutineScope()
+    fun division(r: Int) = when {
+        r >= 1800 -> "Legend"; r >= 1600 -> "Diamond"; r >= 1400 -> "Platinum"
+        r >= 1200 -> "Gold"; r >= 1050 -> "Silver"; else -> "Bronze"
+    }
+    LaunchedEffect(Unit) {
+        try {
+            val j = withContext(Dispatchers.IO) { Backend.rankedStatus(sp) }
+            rating = j.optInt("rating", 1000)
+            record = "${j.optInt("wins")}W · ${j.optInt("losses")}L · ${j.optInt("draws")}D"
+            val arr = j.optJSONArray("board") ?: JSONArray()
+            board = (0 until arr.length()).map { i ->
+                val x = arr.optJSONObject(i) ?: JSONObject()
+                "${i + 1}. ${x.optString("username")}  ${x.optInt("rating")}"
+            }
+            state = "ready"
+        } catch (e: Exception) {
+            state = if (Backend.isNotSetup(e)) "setup" else "offline"
+        }
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Section("Ranked", "crown")
+        when (state) {
+            "loading" -> EmptyCard("crown", "Loading…")
+            "setup" -> EmptyCard("crown", "Ranked not set up yet")
+            "offline" -> EmptyCard("crown", "Offline")
+            else -> {
+                Column(Modifier.fillMaxWidth().gameSurface(Mat.Panel, radius = 20.dp)
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(division(rating).uppercase(), color = Mat.Gold,
+                        fontFamily = Display, fontSize = 13.sp, letterSpacing = 3.sp)
+                    Text("$rating", color = Mat.Cream, fontFamily = Agu, fontSize = 54.sp)
+                    if (record.isNotBlank()) Text(record,
+                        color = Mat.Cream.copy(alpha = .85f), fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium)
+                }
+                if (state == "searching") {
+                    EmptyCard("bolt", "Finding opponent…")
+                    GameButton("Cancel", Modifier.fillMaxWidth(), color = Mat.PanelHi,
+                        textColor = Mat.Cream, iconKind = "x") {
+                        state = "ready"
+                        scope.launch(Dispatchers.IO) {
+                            runCatching { Backend.rankedQueueLeave(sp) }
+                        }
+                    }
+                } else GameButton("Find ranked match", Modifier.fillMaxWidth(),
+                    iconKind = "bolt") {
+                    state = "searching"
+                    scope.launch {
+                        var tries = 0
+                        while (state == "searching" && tries < 60) {
+                            tries++
+                            val j = withContext(Dispatchers.IO) {
+                                runCatching { Backend.rankedQueueJoin(sp) }.getOrNull()
+                            }
+                            val code = j?.optString("code").orEmpty()
+                            if (j?.optBoolean("matched") == true && code.isNotBlank()) {
+                                state = "ready"
+                                onOpenRace?.invoke(RaceRequest.Join(code))
+                                break
+                            }
+                            delay(2000)
+                        }
+                        if (state == "searching") {
+                            state = "ready"
+                            withContext(Dispatchers.IO) {
+                                runCatching { Backend.rankedQueueLeave(sp) }
+                            }
+                        }
+                    }
+                }
+                if (board.isNotEmpty()) {
+                    Section("Top ranked", "chart")
+                    board.forEach { line ->
+                        Text(line, color = Mat.Cream, fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.fillMaxWidth()
+                                .gameSurface(Mat.Panel, radius = 14.dp)
+                                .padding(horizontal = 14.dp, vertical = 10.dp))
+                    }
+                }
+            }
+        }
     }
 }

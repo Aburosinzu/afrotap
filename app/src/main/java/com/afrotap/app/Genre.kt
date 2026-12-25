@@ -468,7 +468,7 @@ fun genreCounts(sp: SharedPreferences, files: List<File>, info: (File) -> Pair<S
         }
     }
     Spacer(Modifier.padding(top = 14.dp))
-    Text("GENRE", color = Mat.Cream.copy(alpha = .92f), fontWeight = FontWeight.Bold,
+    Text("GENRE", color = Mat.Cream.copy(alpha = .92f), fontWeight = FontWeight.Medium,
         fontSize = 11.sp, letterSpacing = 1.sp)
     Spacer(Modifier.padding(top = 6.dp))
     when (val s = state) {

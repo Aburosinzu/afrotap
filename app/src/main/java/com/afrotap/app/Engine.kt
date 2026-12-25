@@ -119,8 +119,8 @@ fun loadChart(f: File): List<Note>? {
     }.sortedBy { it.t }
 }
 fun clickPcm(): Pcm {
-    val sr = 44100; val d = ShortArray(sr * 20)
-    for (i in 0 until 24) { val s = ((1.5 + i * .7) * sr).toInt(); for (k in 0 until (.04 * sr).toInt()) d[s + k] = (sin(2 * PI * 1000 * k / sr) * exp(-k / (.008 * sr)) * 20000).toInt().toShort() }
+    val sr = 44100; val d = ShortArray(sr * 11)
+    for (i in 0 until 12) { val s = ((1.5 + i * .7) * sr).toInt(); for (k in 0 until (.04 * sr).toInt()) d[s + k] = (sin(2 * PI * 1000 * k / sr) * exp(-k / (.008 * sr)) * 20000).toInt().toShort() }
     return Pcm(d, sr, 1)
 }
 

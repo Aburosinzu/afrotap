@@ -10,9 +10,15 @@ import kotlin.math.max
 import kotlin.math.min
 
 const val LEAD = 1.25
-val WIN = doubleArrayOf(.06, .11, .17)
-val PTS = intArrayOf(100, 70, 40)
-val JN = arrayOf("Perfect", "Great", "Ok")
+// Beatstar judgement: Perfect+ / Perfect / Great / Too Early /
+// Too Late / Missed. A tap anywhere on a visible tile counts on
+// that tile, however far from the Perfect line it is; only an
+// empty-lane tap or a tile left to fall past loses.
+val WIN = doubleArrayOf(.06, .11) // Perfect, Great; beyond = Too Early/Late
+const val PERFECT_PLUS = .03 // centre of the Perfect window
+const val TILE_LATE = .34 // tile stays tappable until it leaves the rack
+val PTS = intArrayOf(100, 70, 20, 20) // Perfect, Great, Too Early, Too Late
+val JN = arrayOf("Perfect", "Great", "Too Early", "Too Late")
 class Fx(val text: String, val lane: Int, val at: Long)
 /** combo = combo count at the hit, so Render2D can scale the spark fountain. */
 class Burst(val lane: Int, val at: Long, val combo: Int = 0)
@@ -22,18 +28,18 @@ class Burst(val lane: Int, val at: Long, val combo: Int = 0)
  * - No health. ONE miss fails the song — a missed note, a failed swipe, or an
  *   empty tap (a lane tap with no note in the window) all count the same.
  * - Fever is a shield, not a mode: Perfects fill the bar (+5%), a Great
- *   drains a chunk (-12%) and an Ok breaks the fill to zero while charging
- *   (R13-4). At full it STAYS full and the shield is armed (no tap; Great/Ok
- *   never break an armed shield). The next miss consumes the shield instead
- *   of failing; there is never a second shield. No A/B modes, no flame.
- * - Fever XP (R13-3): hits bank bonus XP (Perfect 2 / Great 1 / Ok 0) into
+ *   drains a chunk (-12%) and a Too Early/Late breaks the fill to zero
+ *   while charging. At full it STAYS full and the shield is armed (no tap;
+ *   Great/Too never break an armed shield). The next miss consumes the
+ *   shield instead of failing; there is never a second shield.
+ * - Fever XP (R13-3): hits bank bonus XP (Perfect 2 / Great 1 / Too 0) into
  *   ONE capped pool both while the shield is armed and after it is spent, so
  *   a no-miss run banks at least as much as the same run with a shielded
  *   miss — the miss can only start banking later, never earn extra, and the
  *   cap is the same either way.
- * - Multiplier streak (R13-4): Perfect/Great keep building it, an Ok resets
- *   it to x1. It is separate from the combo count (combo/maxC still count
- *   every hit), and mx below still assumes the all-Perfect streak, so the
+ * - Combo and multiplier streak: Perfect+ and Perfect ONLY build them.
+ *   Great and Too Early/Late reset both to zero/x1. mx below still
+ *   assumes the all-Perfect streak, so the
  *   score cap and Diamond Perfect are exactly as reachable as before.
  * - A miss-fail still banks score/stars (handled in Screens.kt); quit and
  *   restart bank nothing.
@@ -103,11 +109,12 @@ class Game(
     var shieldDischargeAt = 0L     // wall time of consumption, for the discharge animation
     var feverPerfects = 0          // Perfects while fever was live (shield armed or XP phase)
     var feverBonusXp = 0           // bonus XP banked while armed AND after the shield was spent (one capped pool, R13-3)
-    var multStreak = 0             // Perfect/Great streak behind the score multiplier; an Ok resets it (combo does not reset)
+    var multStreak = 0             // Perfect-only streak behind combo + score multiplier
     var failAt = -1.0              // song time the run failed (-1 = did not fail)
     var failWallAt = 0L            // wall time (uptime) of the fatal miss, for the V31 ease-stop into the revive offer
     var milestoneAt = 0L; var milestoneCombo = 0 // combo 25/50/100 pop
-    val cnt = IntArray(4); val down = LongArray(3); val errs = ArrayList<Float>()
+    val cnt = IntArray(6) // Perfect, Great, Too Early, Missed, Too Late, Perfect+ (subset of Perfect)
+    val down = LongArray(3); val errs = ArrayList<Float>()
     /** Song time of every miss (shielded or fatal, incl. empty taps) — weak-section tip. */
     val missAt = ArrayList<Double>()
     /** Song time of every hit, parallel to [errs] — weak-section tip. */
@@ -232,7 +239,7 @@ class Game(
     }
     val stages = stageStarts(a)
     val shown: Double get() = if (mx > 0) min(maxScore, score / mx * maxScore) else 0.0 // cap clamp: never past the tier max
-    /** Multiplier from the Perfect/Great streak, not the raw combo. The
+    /** Multiplier from the Perfect-only streak. The
      *  explicit-arg form still serves the mx (all-Perfect) calculation. */
     fun mult(c: Int = multStreak) = min(4, 1 + c / 10)
     /** Fever is "live" while the shield is armed or while it banks XP. */
@@ -240,31 +247,86 @@ class Game(
     val feverXpCap: Int get() = 40 + tier * 10
     init { notes.forEachIndexed { i, n -> mx += 100.0 * mult(i + 1) + (if (n.dur > 0) 150 else 0) } }
 
-    fun tap(rawLane: Int, id: Long, t: Double, x: Float, y: Float) {
+    // Render2D tile geometry, normalised: padY .72H, topY .27H,
+    // laneW .315W, scale s = 1/(1+.6*tau), tau=(note.t-T)/LEAD.
+    // A tile is tappable over its whole visible face (hold body
+    // included), anywhere on the rack — the whole screen is the
+    // player's room. Bounds carry a finger margin so a tap just
+    // beside a tile still counts on that tile, never an empty miss.
+    private fun tileAt(t: Double, xFrac: Float, yFrac: Float, includeHeld: Boolean = false): Note? {
+        if (xFrac < 0f || yFrac < 0f) return null
+        fun sOf(tau: Double) = 1.0 / (1.0 + .6 * tau)
+        fun yOf(tau: Double): Double {
+            val sTop = 1.0 / 1.6
+            return .27 + .45 * ((sOf(tau) - sTop) / (1.0 - sTop))
+        }
+        var best: Note? = null; var bestDist = 1e9
+        for (n in notes) {
+            if (n.done || (n.held && !includeHeld)) continue
+            val tau = (n.t - t) / LEAD
+            val tailTau = (n.t + n.dur - t) / LEAD
+            val stay = n.again && tau < 0
+            if (!stay && (tau > 1.1 || tailTau < -.27)) continue
+            val headTau = if (stay) 0.0 else tau
+            val s = sOf(headTau.coerceAtLeast(-.27))
+            val cx = .5 + (n.lane - 1) * .315 * s
+            val halfW = .155 * s + .012
+            if (abs(xFrac - cx) > halfW) continue
+            val yHeadTop = yOf(headTau + .064); val yHeadBot = yOf(headTau - .064)
+            val yTop = if (n.dur > 0) min(yHeadTop, yOf(min(1.1, tailTau))) else yHeadTop
+            val yBot = yHeadBot
+            if (yFrac < yTop - .018 || yFrac > yBot + .035) continue
+            // overlapping tiles: the one whose head centre the
+            // finger is closest to is the one being aimed at
+            val cy = (yHeadTop + yHeadBot) / 2
+            val dist = abs(yFrac - cy) + abs(xFrac - cx) * .5
+            if (dist < bestDist) { bestDist = dist; best = n }
+        }
+        return best
+    }
+
+    fun tap(rawLane: Int, id: Long, t: Double, x: Float, y: Float,
+            xFrac: Float = -1f, yFrac: Float = -1f) {
         if (state != 0) return
         val l = rawLane.coerceIn(0, 2)
         down[l] = SystemClock.uptimeMillis()
-        val n = notes.firstOrNull { !it.done && !it.held && it.lane == l }
-        if (n != null && n.again && t >= n.t - WIN[2]) { n.held = true; holds[id] = n; return }
-        if (n == null || abs(n.t - t) > WIN[2]) {
-            // Empty tap = miss (shield can consume it). Taps in the lead-in
-            // (song clock still negative) and in the pause-rewind runway
-            // (music playing, before the snapshot point) are free, so
-            // finding the pads before the replay goes live can't end a run.
-            if (tutorial || t < 0 || t < freeUntil) { fx.add(Fx("Ready", l, down[l])); return }
-            miss(l, t, if (n == null || abs(n.t - t) > .5) "No note" else if (t < n.t) "Too early" else "Too late")
+        val n = tileAt(t, xFrac, yFrac)
+        if (n != null) down[n.lane] = down[l]
+        if (n != null && n.again) { n.held = true; holds[id] = n; return }
+        // a second finger on a tile already held/swiping is a no-op,
+        // never an empty-lane miss
+        if (n == null && tileAt(t, xFrac, yFrac, includeHeld = true) != null) return
+        if (n == null) {
+            // Empty-lane tap = Missed (shield can consume it).
+            // Lead-in and pause-rewind runway taps stay free.
+            if (tutorial || t < 0 || t < freeUntil) {
+                fx.add(Fx("Ready", l, down[l])); return
+            }
+            miss(l, t, "Missed")
             return
         }
-        if (n.sw > 0) { n.held = true; swipes[id] = Sw(n, t, x, y) } else { hit(n, t); if (n.dur > 0) { n.held = true; holds[id] = n } else n.done = true }
+        if (n.sw > 0) { n.held = true; swipes[id] = Sw(n, t, x, y) }
+        else {
+            hit(n, t)
+            if (n.dur > 0) { n.held = true; holds[id] = n } else n.done = true
+        }
     }
-    /** Returns the judgement: 0 Perfect, 1 Great, 2 Ok. */
-    private fun hit(n: Note, t: Double, wide: Double = 1.0): Int {
-        val l = n.lane; val d = abs(n.t - t) / wide; val k = if (d <= WIN[0]) 0 else if (d <= WIN[1]) 1 else 2
-        cnt[k]++; combo++; maxC = max(maxC, combo); pop = SystemClock.uptimeMillis()
+    /** Returns judgement: 0 Perfect (Perfect+ at centre), 1 Great,
+     *  2 Too Early, 3 Too Late. Tile taps never lose. */
+    private fun hit(n: Note, t: Double): Int {
+        val l = n.lane; val d = abs(n.t - t)
+        val k = if (d <= WIN[0]) 0 else if (d <= WIN[1]) 1
+            else if (t < n.t) 2 else 3
+        val ci = if (k == 3) 4 else k
+        cnt[ci]++; if (k == 0 && d <= PERFECT_PLUS) cnt[5]++
+        // Combo builds on Perfect+ / Perfect ONLY; Great and
+        // Too Early/Late reset it instead of counting toward it.
+        if (k == 0) { combo++; maxC = max(maxC, combo) } else combo = 0
+        pop = SystemClock.uptimeMillis()
         n.headJudge = k
         if (feverLive && k == 0) feverPerfects++
         // V35 Fever Dream: consecutive Perfects while fever is
-        // live; a Great/Ok while live breaks the streak (the
+        // live; a Great/Too while live breaks the streak (the
         // hit that arms the shield was still charging, so the
         // streak starts with the next Perfect).
         if (feverLive) {
@@ -281,18 +343,18 @@ class Game(
         if (n.t >= lastT - .001)
             lastNoteJudge = if (lastNoteJudge < 0) k
                 else min(lastNoteJudge, k)
-        // R13-4 multiplier streak: Perfect/Great build it, Ok resets it
-        // BEFORE scoring, so the Ok itself already scores at x1. Combo and
-        // maxC above are untouched — only the multiplier component breaks.
-        if (k == 2) multStreak = 0 else multStreak++
+        // Multiplier streak follows combo: Perfects build it,
+        // Great/Too reset it BEFORE scoring, so that hit itself
+        // already scores at x1.
+        if (k == 0) multStreak++ else multStreak = 0
         // R13-3: XP banks while armed too, into the same capped pool the
         // post-shield phase uses. A shielded miss never resets the pool, so
         // no-miss >= miss for the same hits, with the same cap.
         if (feverLive) feverBonusXp = min(feverXpCap, feverBonusXp + if (k == 0) 2 else if (k == 1) 1 else 0)
         when {
-            shieldArmed -> fever = 1f // armed shield is never broken by Great/Ok; stays full until a miss spends it
+            shieldArmed -> fever = 1f // armed shield is never broken by Great/Too; stays full until a miss spends it
             else -> { // charging, and the XP charge after the shield is spent (never re-arms)
-                // R13-4: Perfect +5%, Great drains a 12% chunk, Ok breaks the fill.
+                // Perfect +5%, Great drains a 12% chunk, Too Early/Late breaks the fill.
                 fever = if (tutorial) when (k) { 0 -> min(1f, fever + .12f); 1 -> min(1f, fever + .06f); else -> fever }
                     else when (k) { 0 -> min(1f, fever + .05f); 1 -> max(0f, fever - .12f); else -> 0f }
                 if (!shieldUsed && fever >= 1f) { shieldArmed = true; feverCount = 1; shieldArmedAt = n.t; fx.add(Fx("SHIELD READY", l, pop)); Sfx.play("star", .45f); vib(35) }
@@ -301,7 +363,7 @@ class Game(
         if (combo == 25 || combo == 50 || combo == 100) { milestoneCombo = combo; milestoneAt = pop }
         score += PTS[k] * mult()
         errs.add((t - n.t).toFloat()); hitAt.add(n.t)
-        fx.add(Fx(JN[k] + (if (k == 0) "" else if (t < n.t) " · early" else " · late"), l, pop)); bursts.add(Burst(l, pop, combo)); vib(if (combo % 25 == 0) 40 else if (k == 0) 14 else 10)
+        fx.add(Fx(if (k == 0 && d <= PERFECT_PLUS) "Perfect+" else JN[k], l, pop)); bursts.add(Burst(l, pop, combo)); vib(if (combo > 0 && combo % 25 == 0) 40 else if (k == 0) 14 else 10)
         return k
     }
     /**
@@ -309,11 +371,17 @@ class Game(
      * An armed shield absorbs exactly one miss (combo survives, the note is
      * spent); any other miss ends the song on the spot.
      */
-    private fun miss(n: Note?) = miss(n?.lane ?: 1, T, "Miss", n)
+    private fun miss(n: Note?) = miss(n?.lane ?: 1, T, "Missed", n)
     private fun miss(lane: Int, t: Double, label: String, n: Note? = null) {
         if (state != 0) return
         n?.let { it.done = true; it.held = false }
         cnt[3]++; missAt.add(t); feverStreak = 0
+        // intro grace: no losing in the first 12 seconds —
+        // miss counts, combo resets, shield is not spent
+        if (t < 12.0 && !tutorial) {
+            combo = 0; multStreak = 0
+            fx.add(Fx(label, lane, SystemClock.uptimeMillis())); vib(40); return
+        }
         val now = SystemClock.uptimeMillis()
         if (shieldArmed) {
             shieldArmed = false; shieldUsed = true; shieldUsedAt = t; shieldDischargeAt = now
@@ -338,7 +406,7 @@ class Game(
         val len = sqrt(dx * dx + dy * dy)
         if (s.tc < 0 && len > far / 3) s.tc = T
         val ok = len > far && (dx * ux + dy * uy) / len > .8f
-        if (ok) { swipes.remove(id); s.n.held = false; s.n.done = true; flies.add(Fly(s.n.lane, s.n.sw, SystemClock.uptimeMillis())); if (hit(s.n, if (s.tc > 0) s.tc else s.t, 1.5) == 0) perfectSwipes++ }
+        if (ok) { swipes.remove(id); s.n.held = false; s.n.done = true; flies.add(Fly(s.n.lane, s.n.sw, SystemClock.uptimeMillis())); if (hit(s.n, if (s.tc > 0) s.tc else s.t) == 0) perfectSwipes++ }
     }
     /** The first touch already scored the hit; holding longer only adds points, so letting go early is never a miss. */
     private fun finish(id: Long, n: Note, t: Double) {
@@ -362,17 +430,18 @@ class Game(
             // entering the game must never instantly miss-fail.
             // Normal entry (t in the lead-in) touches nothing.
             if (t > 0) for (n in notes)
-                if (!n.done && n.t + n.dur < t - WIN[2]) n.done = true
+                if (!n.done && n.t + n.dur < t - TILE_LATE) n.done = true
         }
         T = t; val now = SystemClock.uptimeMillis()
         // snapshot for pause rewind, keyed to song time (never wall time,
         // so pauses and the rewind runway cannot shift the rollback)
         if (t >= nextSnap && t >= freeUntil) takeSnap()
-        for ((id, s) in swipes.toMap()) { if (t > s.t + .4 && t >= freeUntil) { swipes.remove(id); miss(s.n) }; if (state != 0) return }
-        // a note whose window straddles the snapshot point cannot miss
-        // during the runway; once the replay is live (t >= freeUntil) the
-        // normal WIN rule applies
-        for (n in notes) { if (!n.done && !n.held && n.t < t - WIN[2] && t >= freeUntil) { if (!n.again) miss(n) else if (t > n.t + n.dur) n.done = true }; if (state != 0) return }
+        for ((id, s) in swipes.toMap()) { if (t > max(s.t + .9, s.n.t + TILE_LATE) && t >= freeUntil) { swipes.remove(id); miss(s.n) }; if (state != 0) return }
+        // A tile is Missed only once it has fallen past the rack
+        // (TILE_LATE after its time; a hold body until its tail
+        // leaves). Until then tapping it counts Too Late. Notes
+        // straddling the snapshot point cannot miss in the runway.
+        for (n in notes) { if (!n.done && !n.held && n.t + n.dur < t - TILE_LATE && t >= freeUntil) { if (!n.again) miss(n) else n.done = true }; if (state != 0) return }
         for ((id, n) in holds.toMap()) if (t >= n.t + n.dur) finish(id, n, t)
         if (holds.isNotEmpty() && now - lastBuzz > 120) { vib(7); lastBuzz = now }
         // glow eases in while the shield is armed, settles lower in the XP phase

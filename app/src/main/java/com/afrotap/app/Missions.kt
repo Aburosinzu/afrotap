@@ -103,7 +103,7 @@ private fun loadBoards(sp: SharedPreferences, db: HistoryDb, now: Long): List<Bo
                     modifier = Modifier.padding(top = 2.dp))
             }
         }
-        Text(title, color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 24.sp,
+        Text(title, color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Medium, fontSize = 24.sp,
             lineHeight = 31.sp, maxLines = 3, modifier = Modifier.padding(top = 18.dp))
         Text(goal.replaceFirstChar { it.uppercase() }, color = Mat.Rose,
             fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 19.sp,

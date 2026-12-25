@@ -188,7 +188,7 @@ private val RULES = listOf("3 stars on every song", "No misses across the set", 
 /**
  * V35 merged secrets (20 — see SecretsV35 for storage/migration).
  * Buffed criteria: Fever Dream is 200 consecutive Perfects with fever
- * live (Great/Ok breaks the run), Marathon 25 clears in a day, Loyal
+ * live (Great/Too breaks the run), Marathon 25 clears in a day, Loyal
  * Fan 50 plays of one song, Hard Core Diamond Perfect on Hard,
  * Extreme Measures Diamond on Extreme, Comeback shield spent in the
  * final 10% with a Diamond finish, Metronome 500+ notes / sd<15ms /
@@ -302,7 +302,7 @@ fun record(sp: SharedPreferences, name: String, g: Game, pct: Double, tier: Int 
     if (g.cnt[3] == 0) e.putBoolean("d_clean_$d", true) // one-miss rules: clean = no miss at all
     if (g.cnt[3] == 0) e.putBoolean("a_full", true)
     e.putInt("a_swipes", sp.getInt("a_swipes", 0) + g.flies.size)
-    val hits = g.cnt[0] + g.cnt[1] + g.cnt[2]
+    val hits = g.cnt[0] + g.cnt[1] + g.cnt[2] + g.cnt[4]
     e.putInt("fin", sp.getInt("fin", 0) + 1).putInt("a_perf", sp.getInt("a_perf", 0) + g.cnt[0]).putInt("a_fever", sp.getInt("a_fever", 0) + g.feverCount)
     e.putInt("a_hits", sp.getInt("a_hits", 0) + hits)
     if (g.cnt[3] == 0) e.putInt("a_fcs", sp.getInt("a_fcs", 0) + 1)
@@ -313,7 +313,7 @@ fun record(sp: SharedPreferences, name: String, g: Game, pct: Double, tier: Int 
     e.putInt("d_perfect_$d", sp.getInt("d_perfect_$d", 0) + g.cnt[0])
     e.putInt("d_combo_best_$d", maxOf(sp.getInt("d_combo_best_$d", 0), g.maxC))
     if (g.cnt[3] == 0) e.putInt("d_clean_count_$d", sp.getInt("d_clean_count_$d", 0) + 1)
-    if (g.cnt[2] == 0) e.putInt("d_no_ok_$d", sp.getInt("d_no_ok_$d", 0) + 1)
+    if (g.cnt[2] + g.cnt[4] == 0) e.putInt("d_no_ok_$d", sp.getInt("d_no_ok_$d", 0) + 1)
     if (tier == 1) e.putInt("d_hard_$d", sp.getInt("d_hard_$d", 0) + 1)
     if (tier == 2) e.putInt("d_extreme_$d", sp.getInt("d_extreme_$d", 0) + 1)
     if (medal >= 1) e.putInt("d_medals_$d", sp.getInt("d_medals_$d", 0) + 1)

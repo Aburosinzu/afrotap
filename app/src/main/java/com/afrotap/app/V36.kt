@@ -154,7 +154,7 @@ fun v36ClaimChest(sp: SharedPreferences): Int {
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 NoClipTitle(
                     if (tier == 7) "Day 7 chest" else "Day $tier chest",
-                    color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1)
+                    color = Mat.Cream, fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, maxLines = 1)
                 Text(
                     when {
                         claimed -> "Claimed · back tomorrow"
@@ -350,7 +350,7 @@ fun v36JudgeColor(id: String, word: String, light: Boolean): Color? = when (id) 
     "judge_neon" -> when {
         word.startsWith("Perfect") -> Color(0xFF2CFFB0)
         word.startsWith("Great") -> Color(0xFF2CE4FF)
-        word.startsWith("Ok") -> Color(0xFFFFD166)
+        word.startsWith("Too") -> Color(0xFFFFD166)
         else -> Color(0xFFFF4F9A)
     }
     "judge_gold" -> if (word.startsWith("Miss")) null
@@ -678,7 +678,7 @@ private val V38_CARD_COLOURS = listOf(
                 .background(cream)
                 .padding(horizontal = 12.dp, vertical = 6.dp)) {
                 Text(card.category.uppercase(), color = colours.second,
-                    fontFamily = Display, fontWeight = FontWeight.Bold,
+                    fontFamily = Display, fontWeight = FontWeight.Medium,
                     fontSize = 11.sp, letterSpacing = 1.sp, maxLines = 1)
             }
         }
@@ -706,7 +706,7 @@ private val V38_CARD_COLOURS = listOf(
         }
         NoClipTitle(
             card.headline, color = cream, fontFamily = Display,
-            fontWeight = FontWeight.ExtraBold,
+            fontWeight = FontWeight.SemiBold,
             fontSize = 38.sp, minSize = 22.sp,
             lineHeight = 44.sp,
             textAlign = TextAlign.Center, maxLines = 3,
@@ -717,12 +717,12 @@ private val V38_CARD_COLOURS = listOf(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(card.heroValue, color = cream, fontFamily = Display,
-                fontWeight = FontWeight.ExtraBold, fontSize = 30.sp,
+                fontWeight = FontWeight.SemiBold, fontSize = 30.sp,
                 maxLines = 1)
             if (card.heroLabel.isNotEmpty()) Text(
                 "  " + card.heroLabel.uppercase(),
                 color = cream.copy(alpha = .88f), fontFamily = Display,
-                fontWeight = FontWeight.Bold, fontSize = 11.sp,
+                fontWeight = FontWeight.Medium, fontSize = 11.sp,
                 letterSpacing = 1.sp, maxLines = 2,
                 modifier = Modifier.width(110.dp))
         }
@@ -736,7 +736,7 @@ private val V38_CARD_COLOURS = listOf(
                     ChunkyIcon(icon, cream, 20.dp)
                     NoClipTitle(
                         value, color = cream, fontFamily = Display,
-                        fontWeight = FontWeight.Bold, fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
                         minSize = 12.sp, maxLines = 1,
                         modifier = Modifier.weight(1f)
                             .padding(start = 10.dp),
@@ -744,7 +744,7 @@ private val V38_CARD_COLOURS = listOf(
                     Text(label.uppercase(),
                         color = cream.copy(alpha = .82f),
                         fontFamily = Display,
-                        fontWeight = FontWeight.Bold, fontSize = 10.sp,
+                        fontWeight = FontWeight.Medium, fontSize = 10.sp,
                         letterSpacing = 1.sp, maxLines = 1,
                         modifier = Modifier.padding(start = 8.dp))
                 }
@@ -840,14 +840,17 @@ private fun v38DrawPoster(
         w, h, android.graphics.Bitmap.Config.ARGB_8888)
     val cv = android.graphics.Canvas(bmp)
     val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-    val archivo = try { ctx.resources.getFont(R.font.archivo) }
+    val archivo = try { ctx.resources.getFont(R.font.archivo_regular) }
         catch (e: Exception) { android.graphics.Typeface.DEFAULT }
-    fun weight(wt: Int) = if (android.os.Build.VERSION.SDK_INT >= 28)
-        android.graphics.Typeface.create(archivo, wt, false)
-    else android.graphics.Typeface.create(archivo,
-        if (wt >= 700) android.graphics.Typeface.BOLD
-        else android.graphics.Typeface.NORMAL)
-    val xb = weight(800); val bold = weight(700); val medium = weight(500)
+    fun weight(wt: Int): android.graphics.Typeface = try {
+        ctx.resources.getFont(when {
+            wt >= 700 -> R.font.archivo_bold
+            wt >= 600 -> R.font.archivo_semibold
+            wt >= 500 -> R.font.archivo_medium
+            else -> R.font.archivo_regular
+        })
+    } catch (e: Exception) { archivo }
+    val xb = weight(600); val bold = weight(600); val medium = weight(500)
     val agu = try { ctx.resources.getFont(R.font.agu_display) }
         catch (e: Exception) { archivo }
     val sp = ctx.getSharedPreferences("afrotap", 0)
