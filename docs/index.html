@@ -64,6 +64,25 @@ h2{font-size:clamp(2rem,4.4vw,3.2rem);font-weight:850;letter-spacing:-.02em;line
 footer{border-top:1px solid var(--line);padding:44px 0;color:var(--muted);font-size:.92rem}
 footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
 footer a{color:var(--cream);text-decoration:none}
+
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.5;mix-blend-mode:overlay;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
+.hero{background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px),radial-gradient(900px 560px at 82% 18%,#7a2438aa,transparent 62%),radial-gradient(760px 520px at 8% 88%,#4a2c14aa,transparent 60%),linear-gradient(180deg,#1d0e15,#170c11);background-size:72px 72px,72px 72px,auto,auto,auto}
+h1{letter-spacing:-.01em;text-transform:uppercase}
+.scribble{position:relative;display:inline-block}
+.scribble svg{position:absolute;left:0;bottom:-.12em;width:100%;height:.22em;overflow:visible}
+.scribble path{stroke:var(--rose);stroke-width:5;fill:none;stroke-linecap:round}
+.badge{position:absolute;z-index:3;background:var(--gold);color:#2a0e1c;font-weight:900;font-size:.82rem;letter-spacing:.06em;padding:9px 16px;border-radius:999px;transform:rotate(-7deg);box-shadow:0 14px 30px #0008}
+.badge.b1{top:6%;left:2%}.badge.b2{bottom:9%;right:0;background:var(--cream);transform:rotate(6deg)}
+.phone,.shot{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.stage:hover .phone{transform:rotate(-2deg) translateY(-8px)}
+.shot:hover{transform:rotate(1.6deg) translateY(-6px)}
+.step{transition:transform .25s}.step:hover{transform:translateY(-6px) rotate(-.6deg)}
+.ticker{overflow:hidden;border-block:1px solid var(--line);background:#10070c;padding:16px 0;transform:rotate(-1.2deg) scale(1.02)}
+.ticker div{display:flex;gap:44px;white-space:nowrap;font-family:Agu;font-size:1.5rem;color:var(--cream);animation:tick 22s linear infinite;width:max-content}
+.ticker span{color:var(--gold)}
+@keyframes tick{to{transform:translateX(-50%)}}
+.arrow{width:74px;height:44px;stroke:var(--rose);fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;transform:rotate(8deg)}
 @media(max-width:860px){
  nav .links{display:none}
  .hero{padding-top:116px}.hero .wrap,.split,.band .wrap{grid-template-columns:1fr}
@@ -80,20 +99,20 @@ footer a{color:var(--cream);text-decoration:none}
 <header class="hero"><div class="wrap">
 <div>
 <p class="eyebrow">Android public beta · 1.0</p>
-<h1>Your song.<br>Your lanes.<br><em>No mercy.</em></h1>
+<h1>Your song.<br>Your lanes.<br><span class="scribble"><em>No mercy.</em><svg viewBox="0 0 200 20" preserveAspectRatio="none"><path d="M3 14 C60 4,140 18,197 8"/></svg></span></h1>
 <p class="lede">Pick any song you love. AfroTap builds the chart from the beat itself, then drops tiles down three lanes. One miss and the song don end — unless your fever shield catch you.</p>
 <div class="cta">
 <a class="btn" href="https://github.com/Aburosinzu/AfroTap-Beta/releases/download/v1.0/AfroTap-v1.0.apk">Download AfroTap 1.0</a>
 <a class="btn ghost" href="#play">Watch the lanes</a>
 </div>
-<p class="meta"><b>Free</b> · Android · No ads · Play as guest, save your account when you're ready</p>
+<svg class="arrow" viewBox="0 0 74 44"><path d="M4 6 C30 34,52 36,66 22 M56 16 L67 21 L61 32"/></svg><p class="meta"><b>Free</b> · Android · No ads · Play as guest, save your account when you're ready</p>
 </div>
-<div class="stage"><div class="rings"></div>
+<div class="stage"><div class="rings"></div><div class="badge b1">ONE MISS = SONG DON END</div><div class="badge b2">FEVER SHIELD DEY</div>
 <div class="phone"><img src="assets/shot-home.jpg" alt="AfroTap home screen with song disc"></div>
 </div>
 </div></header>
 
-<section id="play"><div class="wrap">
+<div class="ticker"><div><p>TAP <span>✦</span> HOLD <span>✦</span> SWIPE <span>✦</span> FEVER <span>✦</span> DIAMOND PERFECT <span>✦</span> RACE YOUR FRIENDS <span>✦</span>&nbsp;</p><p>TAP <span>✦</span> HOLD <span>✦</span> SWIPE <span>✦</span> FEVER <span>✦</span> DIAMOND PERFECT <span>✦</span> RACE YOUR FRIENDS <span>✦</span>&nbsp;</p></div></div><section id="play"><div class="wrap">
 <p class="kicker">The game</p>
 <h2>The song na the level.</h2>
 <p class="sub">Bring a song from your phone or find one inside. AfroTap listens to the drums and the voice, then charts every hit worth tapping.</p>
