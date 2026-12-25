@@ -132,16 +132,16 @@ fun v41BestMedal(sp: SharedPreferences): Int {
 
 // ------------------------------------------------------------ trophy decor
 
-class TrophyDecor(val name: String, val icon: String, val color: Color)
+class TrophyDecor(val name: String, val icon: String, val color: Color, val need: Int)
 
 val TROPHY_DECORS = listOf(
-    TrophyDecor("None", "x", Mat.Cream),
-    TrophyDecor("Laurel", "laureltrophy", Color(0xFFFFC53D)),
-    TrophyDecor("Wings", "wings", Color(0xFF9FE2D6)),
-    TrophyDecor("Stars", "starswirl", Color(0xFFFFE066)),
-    TrophyDecor("Flames", "flame", Color(0xFFFF8A4C)),
-    TrophyDecor("Ripple", "wave", Color(0xFF7FE7FF)),
-    TrophyDecor("Crown", "crown", Color(0xFFFFC53D)),
+    TrophyDecor("None", "x", Mat.Cream, 0),
+    TrophyDecor("Laurel", "laureltrophy", Color(0xFFFFC53D), 0),
+    TrophyDecor("Wings", "wings", Color(0xFF9FE2D6), 25),
+    TrophyDecor("Stars", "starswirl", Color(0xFFFFE066), 50),
+    TrophyDecor("Flames", "flame", Color(0xFFFF8A4C), 100),
+    TrophyDecor("Ripple", "wave", Color(0xFF7FE7FF), 175),
+    TrophyDecor("Crown", "crown", Color(0xFFFFC53D), 300),
 )
 
 // Snapshot-backed like showcaseState, so equipping decor in Style
@@ -263,12 +263,19 @@ fun setTrophyDecor(sp: SharedPreferences, id: Int) {
     }
 }
 
+fun trophyDecorUnlocked(index: Int, stars: Int): Boolean =
+    TempUnlock.allows(stars >= (TROPHY_DECORS.getOrNull(index)?.need ?: Int.MAX_VALUE))
+
 /** Trophy decor picker (Style): preview is the real showcase in
- *  the decor, title centred, Equip only. Temp unlock keeps every
- *  decor selectable, exactly like the collection. */
-@Composable fun TrophyDecorSection(sp: SharedPreferences) {
+ *  the decor, title centred, Equip only. None and Laurel are the
+ *  free defaults; the rest sit behind real canonical-star gates.
+ *  A decor equipped under the old temporary unlock falls back to
+ *  Laurel instead of staying equipped for free. */
+@Composable fun TrophyDecorSection(sp: SharedPreferences, stars: Int) {
     var rev by remember { mutableIntStateOf(0) }
-    val equipped = trophyDecorOf(sp)
+    val equipped = trophyDecorOf(sp).let {
+        if (trophyDecorUnlocked(it, stars)) it else { setTrophyDecor(sp, 1); 1 }
+    }
     Section("Trophy decor", "laureltrophy")
     CardCarousel(TROPHY_DECORS.indices.toList(),
         height = 196.dp, sidePadding = 64.dp,
@@ -285,10 +292,15 @@ fun setTrophyDecor(sp: SharedPreferences, id: Int) {
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 8.dp))
                 Spacer(Modifier.height(10.dp))
-                if (i == equipped)
-                    GameChip("EQUIPPED", selected = true, iconKind = "check") {}
-                else GameChip("Equip", selected = false) {
-                    Sfx.play("equip", .55f); setTrophyDecor(sp, i); rev++
+                when {
+                    i == equipped ->
+                        GameChip("EQUIPPED", selected = true, iconKind = "check") {}
+                    trophyDecorUnlocked(i, stars) ->
+                        GameChip("Equip", selected = false) {
+                            Sfx.play("equip", .55f); setTrophyDecor(sp, i); rev++
+                        }
+                    else -> GameChip("${d.need}", selected = false,
+                        iconKind = "star") {}
                 }
             }
         }

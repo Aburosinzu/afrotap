@@ -2,7 +2,7 @@ plugins{id("com.android.application");id("org.jetbrains.kotlin.android");id("org
 android{
  namespace="com.afrotap.app";compileSdk=36
  base{archivesName.set("AfroTap-v1.0")}
- defaultConfig{applicationId="com.afrotap.app";minSdk=24;targetSdk=36;ndk{abiFilters+="arm64-v8a"};versionCode=76;versionName="1.0"}
+ defaultConfig{applicationId="com.afrotap.app";minSdk=24;targetSdk=36;ndk{abiFilters+="arm64-v8a"};versionCode=77;versionName="1.0.1"}
  // Public 1.0 signing: no keystore or password in the repo.
  // GitHub Actions decodes the release keystore from secrets into
  // the runner and passes its path/passwords through the

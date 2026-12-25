@@ -566,7 +566,7 @@ fun tiers(sp: SharedPreferences) = TRACKS.map { t -> t.steps.count { sp.getInt(t
     CollectionCarousel(sp, gateStars(sp, files))
     // V41: themed sets + trophy decor, visible in Style/Collection
     ThemedSetsSection(sp, gateStars(sp, files))
-    TrophyDecorSection(sp)
+    TrophyDecorSection(sp, stars)
     // V36 collection-completion rewards (claim once, restore-safe)
     V36CompletionCard(sp, stars)
     StyleCoinCosmetics(sp, stars, onStore)

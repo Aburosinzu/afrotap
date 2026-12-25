@@ -599,6 +599,20 @@ fun listSongs(c: Context): List<File> =
             sp.getInt("plays", 0) == 0 && listSongs(ctx).isEmpty())
     }
     var tutorialPending by remember { mutableStateOf(false) }
+    // 1.0.1: calibration is the first thing a fresh player sees,
+    // before Save account and before the tutorial song pick, so
+    // nobody has to discover audio offset buried in Settings.
+    // Existing/restored players (songs or plays present) skip it.
+    var showCalibrationIntro by remember {
+        mutableStateOf(!sp.getBoolean("calibration_intro_done", false) &&
+            !tutorialDone(sp) && sp.getInt("plays", 0) == 0 &&
+            listSongs(ctx).isEmpty())
+    }
+    var calibratingFirstRun by remember { mutableStateOf(false) }
+    fun finishCalibrationIntro() {
+        sp.edit().putBoolean("calibration_intro_done", true).apply()
+        showCalibrationIntro = false; calibratingFirstRun = false
+    }
     var notice by remember { mutableStateOf<String?>(null) } // V24 plain messages ("Offline" style)
     var saveBusy by remember { mutableStateOf(false) }
     var saveError by remember { mutableStateOf("") }
@@ -1632,7 +1646,7 @@ fun listSongs(c: Context): List<File> =
         // V37: no separate streak ceremony — streak XP is part of
         // the one daily-chest claim (V36.kt).
         if (busy.isEmpty() && screen in MAJOR_ROUTES) AppTabBar(screen, { go(it) }, { showAddSheet = true }, Modifier.align(Alignment.BottomCenter))
-        if (showSavePrompt && busy.isEmpty() && screen == "home") GameDialog(onDismiss = {
+        if (showSavePrompt && !showCalibrationIntro && !calibratingFirstRun && busy.isEmpty() && screen == "home") GameDialog(onDismiss = {
             if (!saveBusy) {
                 sp.edit().putBoolean("save_prompt_seen", true).apply()
                 showSavePrompt = false
@@ -1679,7 +1693,40 @@ fun listSongs(c: Context): List<File> =
                 showSavePrompt = false
             }
         }
-        if (showTutorialPick && !showSavePrompt && busy.isEmpty() &&
+        if (showCalibrationIntro && !calibratingFirstRun && busy.isEmpty() &&
+            screen == "home") GameDialog(onDismiss = { finishCalibrationIntro() }) {
+            Text("FIRST, LET'S CALIBRATE", color = Mat.Cream,
+                fontFamily = Display, fontWeight = FontWeight.Bold,
+                fontSize = 21.sp, letterSpacing = 1.sp)
+            Text("Every phone plays sound at a slightly different " +
+                "time. Tap along to 24 clicks and AfroTap will line " +
+                "the tiles up with what you actually hear.",
+                color = Mat.Cream.copy(alpha = .85f), fontSize = 14.sp,
+                modifier = Modifier.padding(top = 8.dp))
+            Text("Use the speaker or headphones you will play with. " +
+                "You can redo this any time in Settings.",
+                color = Mat.Cream.copy(alpha = .7f), fontSize = 13.sp,
+                modifier = Modifier.padding(top = 8.dp))
+            Spacer(Modifier.height(18.dp))
+            GameButton("Calibrate now", Modifier.fillMaxWidth(),
+                iconKind = "metronome") { calibratingFirstRun = true }
+            Spacer(Modifier.height(10.dp))
+            GameButton("Skip for now", Modifier.fillMaxWidth(),
+                color = Mat.PanelHi, textColor = Mat.Cream) {
+                finishCalibrationIntro()
+            }
+        }
+        if (calibratingFirstRun) Box(Modifier.fillMaxSize()) {
+            CalibrateScreen { r ->
+                if (r != null) {
+                    off = r
+                    sp.edit().putInt("off_$route", r).apply()
+                    finishCalibrationIntro()
+                } else calibratingFirstRun = false
+            }
+        }
+        if (showTutorialPick && !showCalibrationIntro && !calibratingFirstRun &&
+            !showSavePrompt && busy.isEmpty() &&
             screen != "game" && screen != "race") TutorialPickDialog(
             onPick = { song ->
                 showTutorialPick = false
