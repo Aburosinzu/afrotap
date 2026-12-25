@@ -192,7 +192,7 @@ class Game(
             feverStreak = 0; if (!spentShield) comebackPending = false
             holds.clear(); holdPos.clear(); swipes.clear(); fx.clear(); bursts.clear()
             flies.clear()
-            notes.forEach { if (it.t > target) { it.done = false; it.held = false } }
+            notes.forEach { if (it.t > target) { it.done = false; it.held = false; it.heldTau = Double.NaN } }
             T = target; freeUntil = target; return target
         }
         score = snap.score; combo = snap.combo; maxC = snap.maxC
@@ -231,7 +231,7 @@ class Game(
         while (samples.size > snap.samplesSize) samples.removeAt(samples.lastIndex)
         notes.forEachIndexed { i, n ->
             n.done = snap.done[i]; n.again = snap.again[i] && !snap.done[i]
-            n.held = false
+            n.held = false; n.heldTau = Double.NaN
         }
         holds.clear(); holdPos.clear(); swipes.clear(); fx.clear(); bursts.clear(); flies.clear()
         snaps.removeAll { it.t > snap.t }
@@ -273,12 +273,12 @@ class Game(
             val headTau = if (stay) 0.0 else tau
             val s = sOf(headTau.coerceAtLeast(-.27))
             val cx = .5 + (n.lane - 1) * .315 * s
-            val halfW = .155 * s + .012
+            val halfW = .17 * s + .02
             if (abs(xFrac - cx) > halfW) continue
             val yHeadTop = yOf(headTau + .064); val yHeadBot = yOf(headTau - .064)
             val yTop = if (n.dur > 0) min(yHeadTop, yOf(min(1.1, tailTau))) else yHeadTop
             val yBot = yHeadBot
-            if (yFrac < yTop - .018 || yFrac > yBot + .035) continue
+            if (yFrac < yTop - .03 || yFrac > yBot + .05) continue
             // overlapping tiles: the one whose head centre the
             // finger is closest to is the one being aimed at
             val cy = (yHeadTop + yHeadBot) / 2
@@ -288,6 +288,11 @@ class Game(
         return best
     }
 
+    /** True when a finger at this spot is on a tile (used so the
+     *  fever-bar / pause exclusion zones can never swallow a tile tap). */
+    fun hasTileAt(t: Double, xFrac: Float, yFrac: Float): Boolean =
+        tileAt(t, xFrac, yFrac, includeHeld = true) != null
+
     fun tap(rawLane: Int, id: Long, t: Double, x: Float, y: Float,
             xFrac: Float = -1f, yFrac: Float = -1f) {
         if (state != 0) return
@@ -295,7 +300,7 @@ class Game(
         down[l] = SystemClock.uptimeMillis()
         val n = tileAt(t, xFrac, yFrac)
         if (n != null) down[n.lane] = down[l]
-        if (n != null && n.again) { n.held = true; holds[id] = n; holdPos[id] = xFrac to yFrac; return }
+        if (n != null && n.again) { n.held = true; n.heldTau = max(0.0, (n.t - t) / LEAD); holds[id] = n; holdPos[id] = xFrac to yFrac; return }
         // a second finger on a tile already held/swiping is a no-op,
         // never an empty-lane miss
         if (n == null && tileAt(t, xFrac, yFrac, includeHeld = true) != null) return
@@ -311,7 +316,7 @@ class Game(
         if (n.sw > 0) { n.held = true; swipes[id] = Sw(n, t, x, y, xFrac, yFrac) }
         else {
             hit(n, t, xFrac, yFrac)
-            if (n.dur > 0) { n.held = true; holds[id] = n; holdPos[id] = xFrac to yFrac } else n.done = true
+            if (n.dur > 0) { n.held = true; n.heldTau = (n.t - t) / LEAD; holds[id] = n; holdPos[id] = xFrac to yFrac } else n.done = true
         }
     }
     /** Returns judgement: 0 Perfect+, 1 Perfect, 2 Great,
@@ -379,7 +384,7 @@ class Game(
     private fun miss(lane: Int, t: Double, label: String, n: Note? = null,
         xFrac: Float = -1f, yFrac: Float = -1f) {
         if (state != 0) return
-        n?.let { it.done = true; it.held = false }
+        n?.let { it.done = true; it.held = false; it.heldTau = Double.NaN }
         cnt[3]++; missAt.add(t); feverStreak = 0
         // intro grace: no losing in the first 12 seconds —
         // miss counts, combo resets, shield is not spent
@@ -416,14 +421,14 @@ class Game(
     }
     /** The first touch already scored the hit; holding longer only adds points, so letting go early is never a miss. */
     private fun finish(id: Long, n: Note, t: Double) {
-        holds.remove(id); val pos = holdPos.remove(id); n.held = false; n.done = true
+        holds.remove(id); val pos = holdPos.remove(id); n.held = false; n.heldTau = Double.NaN; n.done = true
         val part = if (t >= n.t + n.dur - .2) 1.0 else ((t - n.t) / n.dur).coerceIn(0.0, 1.0)
         score += 150 * part
         if (part == 1.0 && n.headJudge in 0..1) perfectHolds++
         if (part == 1.0) { val now = SystemClock.uptimeMillis(); vib(30); bursts.add(Burst(n.lane, now, combo, pos?.first ?: -1f, pos?.second ?: -1f)); fx.add(Fx("Perfect · hold", n.lane, now, pos?.first ?: -1f, pos?.second ?: -1f)) }
     }
     fun rel(id: Long, t: Double) { swipes.remove(id)?.let { miss(it.n) }; holds[id]?.let { finish(id, it, t) } }
-    fun releaseAll() { for ((id, n) in holds.toMap()) if (n.t + n.dur - T > .3) { holds.remove(id); holdPos.remove(id); n.held = false; n.again = true } else finish(id, n, T); for (s in swipes.values) s.n.held = false; swipes.clear() }
+    fun releaseAll() { for ((id, n) in holds.toMap()) if (n.t + n.dur - T > .3) { holds.remove(id); holdPos.remove(id); n.held = false; n.heldTau = Double.NaN; n.again = true } else finish(id, n, T); for (s in swipes.values) s.n.held = false; swipes.clear() }
     private var endT = 0.0; private var endSince = 0L; private var lastWall = 0L
     private var entered = false
     fun update(t: Double, wallNs: Long = System.nanoTime()) {

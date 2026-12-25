@@ -1,24 +1,24 @@
-# AfroTap 1.0.5 — public beta
+# AfroTap 1.0.6 — public beta
 
-Download `AfroTap-v1.0.5.apk` below and install it on Android.
-It installs over 1.0.x.
+Download `AfroTap-v1.0.6.apk` below and install it on Android.
+It installs over 1.0.x. Older versions keep working online.
 
-**New in 1.0.5**
+**New in 1.0.6**
 
-- Judgement windows: Perfect+ 60ms, Perfect 110ms, Great 170ms,
-  Too Early/Late beyond. Combo builds on Perfect+/Perfect only.
-- Hit effects land where your finger landed, not the Perfect line.
-- Fever/shield/XP no longer wash purple/orange over gameplay;
-  each song keeps its own colour.
-- Results MISSED is red again.
-- Interactive tutorial: tiles pause on the Perfect line and wait
-  for you — tap, hold, swipe lessons, then the fever run.
-  New first songs: Running (To You), KU LO SA,
-  How Are You (My Friend), Be My Man.
-- Start scene Back and pause work before the song starts.
-- Pause and popups are translucent over the game.
-- Older versions keep working online; update check runs on open,
-  on return, and every 30 minutes.
+- Store purchases ask first: Buy/Cancel with price and balance.
+  Coins never move on the first tap. Revive stays one tap.
+- Hold tiles stay where your finger pressed them, early or late.
+- Missing-tap fix: tiles under the fever bar or pause zone
+  register again.
+- Account: Log out and Delete account are their own actions,
+  separate from Unlink. Delete account is red.
+- Unlink and Delete now ask you to confirm it's you first
+  (Google again, or a code emailed to your linked address),
+  so a stolen unlocked phone can't take the account.
+- Google and email must be the same address — two doors to
+  one account, never two different addresses.
+- Email relink fixed: linking the same address back now
+  emails you a code.
 
 **Feedback**
 

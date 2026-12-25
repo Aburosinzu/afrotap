@@ -515,7 +515,10 @@ fun bankResult(
                                 if (id == lessonSwipeId) lessonSwipeId = -1L
                             }
                         } else if (c.pressed && !c.previousPressed) {
-                            if (onFeverBar || onPauseZone) excludedPointers.add(id)
+                            // A tile under the fever bar / pause zone is
+                            // still a tile: exclusion only applies when
+                            // the finger is NOT on a tile.
+                            if ((onFeverBar || onPauseZone) && !g.hasTileAt(t, xf, yf)) excludedPointers.add(id)
                             else if (!paused && !lessonGoodJob && g.state == 0) g.tap((xf * 3).toInt().coerceIn(0, 2), id, t, c.position.x, c.position.y, xf, yf)
                         }
                         else if (c.pressed && !paused && g.state == 0 && id !in excludedPointers) g.move(id, c.position.x, c.position.y, size.width * .06f, xf, yf)

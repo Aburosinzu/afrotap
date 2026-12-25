@@ -237,6 +237,11 @@ object Backend {
         // V30 notifications / server challenges: plain states
         "already_claimed" -> "Already claimed"
         "insufficient" -> "Not enough coins"
+        "delete_not_setup" -> "Delete not set up yet"
+        "email_mismatch" -> "Google and email must be the same address"
+        "reauth_required" -> "Confirm it's you first"
+        "reauth_mismatch" -> "That account doesn't match this one"
+        "session_expired" -> "Sign in again first"
         "challenge_not_found" -> "Challenge gone"
         "challenge_invalid" -> "Challenge not ready"
         "challenge_expired" -> "Challenge expired"
@@ -2540,8 +2545,24 @@ object Backend {
      */
     fun linkEmail(sp: SharedPreferences, email: String) {
         val clean = email.trim().lowercase()
-        linkRequest(sp, "PUT", "/auth/v1/user", JSONObject().put("email", clean))
+        // Google and email are two doors to ONE identity: they
+        // must be the same address, never two different ones.
+        val g = googleEmail(sp)?.trim()?.lowercase()
+        if (googleLinked(sp) && !g.isNullOrBlank() && g != clean)
+            throw BackendException("email_mismatch")
+        val resp = linkRequest(sp, "PUT", "/auth/v1/user",
+            JSONObject().put("email", clean))
         sp.edit().putString("sb_pending_email", clean).apply()
+        // Relink case: the address is already the account email
+        // (it was linked before, or Google carried it in), so the
+        // PUT is a no-op and Supabase sends NO confirmation —
+        // that was the missing-code bug. When no email change is
+        // pending, email a sign-in code instead; verifying it
+        // re-creates the email identity on this same account.
+        val pendingChange = runCatching {
+            JSONObject(resp).optString("new_email")
+        }.getOrDefault("")
+        if (pendingChange.isBlank()) sendEmailCode(sp, clean)
     }
 
     /** Email a sign-in code/link for an already-linked account (new phone). */
@@ -2611,6 +2632,14 @@ object Backend {
     fun linkGoogleIdToken(
         sp: SharedPreferences, idToken: String, nonce: String?,
     ): String {
+        // Same-address rule: the Google account being linked must
+        // match the already-linked email. The id token payload is
+        // read only for this guard; Supabase verifies the token.
+        val linked = linkedEmail(sp)?.trim()?.lowercase()
+        val tokenEmail = jwtEmail(idToken)
+        if (!linked.isNullOrBlank() && tokenEmail != null &&
+            tokenEmail != linked)
+            throw BackendException("email_mismatch")
         ensureSession(sp, allowFreshGuest = false)
         val body = JSONObject()
             .put("provider", "google")
@@ -2654,6 +2683,7 @@ object Backend {
         // (manual linking) — same uid, so progress, scores and the
         // friend code carry over. linkRequest refuses to fall back
         // to a fresh guest if the session cannot be refreshed.
+        sp.edit().putBoolean("sb_pending_google_link", true).apply()
         val path = "/auth/v1/user/identities/authorize?provider=google&redirect_to=" +
             URLEncoder.encode(AUTH_REDIRECT, "UTF-8")
         val j = JSONObject(linkRequest(sp, "GET", path, null))
@@ -2671,6 +2701,87 @@ object Backend {
      * the UI asks for an email link first instead of pretending.
      * Blocking — off main thread.
      */
+    // ---------- fresh re-authentication ----------
+    // Unlink and Delete are the account-theft moves: a stolen
+    // unlocked phone must not be able to unlink the owner's
+    // Google/email, link its own, and walk away with the
+    // progress. Both require fresh proof (Google picker for the
+    // SAME account, or a code emailed to the linked address)
+    // within 5 minutes; the proof is consumed by the action.
+    // Supabase has no server-side reauth gate for unlink, so
+    // this gate lives here and in the UI flow.
+    private fun markReauth(sp: SharedPreferences) {
+        sp.edit().putLong("sb_reauth_at",
+            System.currentTimeMillis()).apply()
+    }
+
+    private fun requireReauth(sp: SharedPreferences) {
+        val at = sp.getLong("sb_reauth_at", 0L)
+        sp.edit().remove("sb_reauth_at").apply()
+        if (System.currentTimeMillis() - at > 5 * 60 * 1000L)
+            throw BackendException("reauth_required")
+    }
+
+    /** Email claim from a Google id token (guard use only). */
+    private fun jwtEmail(idToken: String): String? = runCatching {
+        val payload = idToken.split(".").getOrNull(1) ?: return null
+        val json = String(android.util.Base64.decode(payload,
+            android.util.Base64.URL_SAFE or
+                android.util.Base64.NO_WRAP or
+                android.util.Base64.NO_PADDING), Charsets.UTF_8)
+        JSONObject(json).optString("email").trim().lowercase()
+            .takeIf { it.isNotBlank() }
+    }.getOrNull()
+
+    /** Fresh Google proof for unlink/delete. The picked account
+     *  must BE this account: a different Google never saves a
+     *  session here (that would switch accounts), it just fails. */
+    fun reauthWithGoogleIdToken(
+        sp: SharedPreferences, idToken: String, nonce: String?,
+    ) {
+        val uid = sp.getString("sb_uid", null)
+        val body = JSONObject()
+            .put("provider", "google")
+            .put("id_token", idToken)
+        if (!nonce.isNullOrBlank()) body.put("nonce", nonce)
+        val session = post(sp, "/auth/v1/token?grant_type=id_token",
+            body, auth = false)
+        val newUid = session.optJSONObject("user")
+            ?.optString("id")?.takeIf { it.isNotBlank() }
+        if (uid.isNullOrBlank() || newUid != uid)
+            throw BackendException("reauth_mismatch")
+        saveSession(sp, session)
+        markReauth(sp)
+    }
+
+    /** Address a reauth code can go to: the linked email, else
+     *  the Google address (same identity, same address rule). */
+    fun reauthEmail(sp: SharedPreferences): String? =
+        linkedEmail(sp) ?: googleEmail(sp)
+
+    fun sendReauthCode(sp: SharedPreferences) {
+        val email = reauthEmail(sp)
+            ?: throw BackendException("reauth_required")
+        sendEmailCode(sp, email)
+    }
+
+    /** Verify an emailed reauth code. Must land on THIS account;
+     *  a code for another account never switches the session. */
+    fun verifyReauthCode(sp: SharedPreferences, code: String) {
+        val email = reauthEmail(sp)
+            ?: throw BackendException("reauth_required")
+        val uid = sp.getString("sb_uid", null)
+        val session = post(sp, "/auth/v1/verify", JSONObject()
+            .put("type", "email").put("email", email.trim().lowercase())
+            .put("token", code.trim()), auth = false)
+        val newUid = session.optJSONObject("user")
+            ?.optString("id")?.takeIf { it.isNotBlank() }
+        if (uid.isNullOrBlank() || newUid != uid)
+            throw BackendException("reauth_mismatch")
+        saveSession(sp, session)
+        markReauth(sp)
+    }
+
     fun unlinkGoogle(sp: SharedPreferences) =
         unlinkIdentity(sp, "google")
 
@@ -2692,7 +2803,11 @@ object Backend {
         }
     }
 
-    private fun unlinkIdentity(sp: SharedPreferences, provider: String) {
+    private fun unlinkIdentity(
+        sp: SharedPreferences, provider: String,
+        skipReauth: Boolean = false,
+    ) {
+        if (!skipReauth) requireReauth(sp)
         // Fresh identities first: never unlink from a stale local
         // flag, and never via a fresh-guest fallback session.
         val me = JSONObject(linkRequest(sp, "GET", "/auth/v1/user", null))
@@ -2736,6 +2851,47 @@ object Backend {
     }
 
     /**
+     * Log out of the saved account on this phone. Best-effort
+     * final sync first (scores, coins, snapshot), then the
+     * server session is revoked. The account and its progress
+     * stay saved server-side; the caller resets local account
+     * progress and reconnects as a fresh guest. Unlink is a
+     * different thing (removes one sign-in, keeps the session).
+     * Blocking — off main thread.
+     */
+    fun logout(sp: SharedPreferences) {
+        runCatching { flushQueue(sp) }
+        runCatching { syncCoins(sp, force = true) }
+        runCatching { syncProfileSnapshot(sp, force = true) }
+        runCatching {
+            linkRequest(sp, "POST", "/auth/v1/logout", JSONObject())
+        }
+    }
+
+    /**
+     * Delete this account permanently (profile, scores, friends,
+     * coins — server cascades from auth.users). Needs the
+     * delete_account RPC (DELETE_ACCOUNT.sql); until it is run
+     * this throws "delete_not_setup" and nothing is cleared, so
+     * the UI never pretends a deletion happened. The caller
+     * resets local progress and reconnects as guest on success.
+     * Blocking — off main thread.
+     */
+    fun deleteAccount(sp: SharedPreferences) {
+        // Saved accounts need fresh proof; a pure guest has no
+        // identity to steal, confirmation alone is enough there.
+        if (googleLinked(sp) || linkedEmail(sp) != null)
+            requireReauth(sp)
+        try {
+            linkRequest(sp, "POST", "/rest/v1/rpc/delete_account",
+                JSONObject())
+        } catch (e: BackendException) {
+            if (isNotSetup(e)) throw BackendException("delete_not_setup")
+            throw e
+        }
+    }
+
+    /**
      * Coordinator: pass the full afrotap://auth-callback URI string from
      * the deep link (onCreate/onNewIntent). Saves the session, syncs
      * profile + username. Returns username. Blocking — off main thread.
@@ -2759,6 +2915,18 @@ object Backend {
             .put("refresh_token", params["refresh_token"] ?: ""))
         try { fetchMe(sp) } catch (e: Exception) { /* profile sync below still runs */ }
         sp.edit().remove("sb_pending_email").apply()
+        // Browser Google link: same-address rule enforced on
+        // return. A mismatched Google is unlinked again at once
+        // and the player is told plainly; nothing else changes.
+        if (sp.getBoolean("sb_pending_google_link", false)) {
+            sp.edit().remove("sb_pending_google_link").apply()
+            val g = googleEmail(sp)?.trim()?.lowercase()
+            val e2 = linkedEmail(sp)?.trim()?.lowercase()
+            if (!g.isNullOrBlank() && !e2.isNullOrBlank() && g != e2) {
+                runCatching { unlinkIdentity(sp, "google", skipReauth = true) }
+                throw BackendException("email_mismatch")
+            }
+        }
         return connect(sp).first
     }
 
@@ -3097,7 +3265,9 @@ fun OnlineCard(
     var name by remember { mutableStateOf(Backend.username(sp) ?: "") }
     var code by remember { mutableStateOf(Backend.friendCode(sp) ?: "") }
     var email by remember {
-        mutableStateOf(Backend.linkedEmail(sp) ?: sp.getString("sb_pending_email", "") ?: "")
+        mutableStateOf(Backend.linkedEmail(sp)
+            ?: sp.getString("sb_pending_email", null)
+            ?: Backend.googleEmail(sp) ?: "")
     }
     var otp by remember { mutableStateOf("") }
     var linked by remember { mutableStateOf(Backend.linkedEmail(sp)) }
@@ -3116,6 +3286,13 @@ fun OnlineCard(
     var restoreReady by remember {
         mutableStateOf(Backend.restoreSqlReady(sp)) }
     var confirmUnlink by remember { mutableStateOf<String?>(null) }
+    var confirmAccount by remember { mutableStateOf<String?>(null) }
+    // Fresh-proof gate for unlink/delete: the pending action
+    // only runs after Google re-pick or an emailed code proves
+    // the owner, never from the stored session alone.
+    var pendingAction by remember { mutableStateOf<String?>(null) }
+    var reauthCode by remember { mutableStateOf("") }
+    var reauthSent by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val ctx = androidx.compose.ui.platform.LocalContext.current
 
@@ -3222,6 +3399,41 @@ fun OnlineCard(
                 busy = false; refresh()
             } catch (e: GoogleNative.Unavailable) {
                 openGoogleBrowser(signIn)
+            } catch (e: Exception) {
+                busy = false; refresh()
+                status = Backend.friendlyError(e)
+            }
+        }
+    }
+    fun executePending(action: String): String = when (action) {
+        "unlink_google" -> { Backend.unlinkGoogle(sp); "Google unlinked" }
+        "unlink_email" -> { Backend.unlinkEmail(sp); "Email unlinked" }
+        "delete" -> {
+            Backend.deleteAccount(sp)
+            resetLocalAccount(ctx, sp)
+            Backend.autoConnect(sp, force = true)
+            "Account deleted"
+        }
+        else -> ""
+    }
+    fun openGoogleReauth(action: String) {
+        if (busy) return; busy = true; status = ""
+        if (!GoogleNative.available(sp)) {
+            busy = false
+            status = "Use the email code to confirm"
+            return
+        }
+        scope.launch {
+            try {
+                val r = GoogleNative.requestIdToken(ctx, sp)
+                val msg = withContext(Dispatchers.IO) {
+                    Backend.reauthWithGoogleIdToken(sp, r.idToken, r.rawNonce)
+                    executePending(action)
+                }
+                busy = false; pendingAction = null; reauthSent = false
+                reauthCode = ""; refresh(); status = msg
+            } catch (e: GoogleNative.Cancelled) {
+                busy = false; refresh()
             } catch (e: Exception) {
                 busy = false; refresh()
                 status = Backend.friendlyError(e)
@@ -3338,6 +3550,57 @@ fun OnlineCard(
             color = Mat.Cream.copy(alpha = .82f), fontSize = 12.sp,
             modifier = Modifier.padding(top = 6.dp))
 
+        // Fresh-proof panel for unlink/delete, at the top of the
+        // sign-in section so it is seen without scrolling.
+        pendingAction?.let { action ->
+            Spacer(Modifier.height(16.dp))
+            Text("CONFIRM IT'S YOU", color = Mat.Rose, fontFamily = Display,
+                fontSize = 12.sp, letterSpacing = 2.sp,
+                fontWeight = FontWeight.SemiBold)
+            Text(when (action) {
+                "unlink_google" -> "Unlink Google? Confirm first — progress stays on this account."
+                "unlink_email" -> "Unlink email? Confirm first — progress stays on this account."
+                else -> "Delete account permanently? Confirm first. This cannot be undone."
+            }, color = Mat.Cream.copy(alpha = .88f), fontSize = 13.sp,
+                modifier = Modifier.padding(top = 6.dp))
+            if (google) {
+                Spacer(Modifier.height(8.dp))
+                GameButton(if (busy) "…" else "Confirm with Google",
+                    Modifier.fillMaxWidth(), color = Mat.PanelHi,
+                    enabled = !busy) { openGoogleReauth(action) }
+            }
+            if (Backend.reauthEmail(sp) != null) {
+                Spacer(Modifier.height(8.dp))
+                GameButton(if (busy) "…" else if (reauthSent)
+                    "Email a new code" else "Email me a code",
+                    Modifier.fillMaxWidth(), color = Mat.PanelHi,
+                    enabled = !busy) {
+                    run { Backend.sendReauthCode(sp)
+                        reauthSent = true; "Check your email" }
+                }
+                if (reauthSent) {
+                    Spacer(Modifier.height(8.dp))
+                    field(reauthCode, "Code from email") {
+                        reauthCode = it.filter { c -> c.isDigit() }.take(8) }
+                    Spacer(Modifier.height(8.dp))
+                    GameButton("Use code", Modifier.fillMaxWidth(),
+                        color = Mat.PanelHi,
+                        enabled = !busy && reauthCode.length >= 6) {
+                        val code = reauthCode
+                        run { Backend.verifyReauthCode(sp, code)
+                            val msg = executePending(action)
+                            pendingAction = null; reauthSent = false
+                            reauthCode = ""; msg }
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            GameButton("Cancel", Modifier.fillMaxWidth(),
+                color = Mat.PanelHi, enabled = !busy) {
+                pendingAction = null; reauthSent = false; reauthCode = ""
+            }
+        }
+
         // Identities: always visible, linked or not.
         Spacer(Modifier.height(16.dp))
         Text("SIGN-IN", color = Mat.Cream, fontFamily = Display,
@@ -3354,7 +3617,7 @@ fun OnlineCard(
                     Modifier.fillMaxWidth(), color = Mat.PanelHi,
                     enabled = !busy) {
                     confirmUnlink = null
-                    run { Backend.unlinkGoogle(sp); "Google unlinked" }
+                    pendingAction = "unlink_google"
                 }
                 Spacer(Modifier.height(8.dp))
                 GameButton("Cancel", Modifier.fillMaxWidth(),
@@ -3412,7 +3675,7 @@ fun OnlineCard(
                     Modifier.fillMaxWidth(), color = Mat.PanelHi,
                     enabled = !busy) {
                     confirmUnlink = null
-                    run { Backend.unlinkEmail(sp); "Email unlinked" }
+                    pendingAction = "unlink_email"
                 }
                 Spacer(Modifier.height(8.dp))
                 GameButton("Cancel", Modifier.fillMaxWidth(),
@@ -3433,6 +3696,10 @@ fun OnlineCard(
             }
         } else {
             field(email, "Email") { email = it.trim() }
+            if (google && !googleEmail.isNullOrBlank()) Text(
+                "Same address as Google: $googleEmail",
+                color = Mat.Cream.copy(alpha = .82f), fontSize = 12.sp,
+                modifier = Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(8.dp))
             if (signInMode) {
                 // Fresh phone: existing account first.
@@ -3474,6 +3741,80 @@ fun OnlineCard(
                 run {
                     val u = Backend.verifyEmailCode(sp, email, otp)
                     otp = ""; "Signed in as $u"
+                }
+            }
+        }
+
+        // Logout / Delete: separate from Unlink. Logout keeps the
+        // saved account server-side and continues as guest; Delete
+        // removes the account permanently. Both confirm first, and
+        // both reset local account progress so the guest inherits
+        // nothing (songs/settings stay).
+        Spacer(Modifier.height(16.dp))
+        Text("ACCOUNT ACTIONS", color = Mat.Cream, fontFamily = Display,
+            fontSize = 12.sp, letterSpacing = 2.sp)
+        Spacer(Modifier.height(10.dp))
+        when (confirmAccount) {
+            "logout" -> {
+                Text("Log out? Your saved account and progress stay " +
+                    "saved. This phone continues as a guest; songs stay.",
+                    color = Mat.Cream.copy(alpha = .88f), fontSize = 13.sp)
+                Spacer(Modifier.height(8.dp))
+                GameButton(if (busy) "…" else "Log out",
+                    Modifier.fillMaxWidth(), color = Mat.PanelHi,
+                    enabled = !busy) {
+                    confirmAccount = null
+                    run {
+                        Backend.logout(sp)
+                        resetLocalAccount(ctx, sp)
+                        Backend.autoConnect(sp, force = true)
+                        "Logged out"
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                GameButton("Cancel", Modifier.fillMaxWidth(),
+                    color = Mat.PanelHi, enabled = !busy) {
+                    confirmAccount = null
+                }
+            }
+            "delete" -> {
+                Text("Delete account permanently? Profile, scores, " +
+                    "friends and coins are removed. This cannot be undone.",
+                    color = Mat.Rose, fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(8.dp))
+                GameButton(if (busy) "…" else "Delete forever",
+                    Modifier.fillMaxWidth(), color = Mat.PanelHi,
+                    textColor = Color(0xFFFF5A5A),
+                    enabled = !busy) {
+                    confirmAccount = null
+                    if (google || linked != null)
+                        pendingAction = "delete"
+                    else run {
+                        Backend.deleteAccount(sp)
+                        resetLocalAccount(ctx, sp)
+                        Backend.autoConnect(sp, force = true)
+                        "Account deleted"
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                GameButton("Cancel", Modifier.fillMaxWidth(),
+                    color = Mat.PanelHi, enabled = !busy) {
+                    confirmAccount = null
+                }
+            }
+            else -> {
+                if (google || linked != null) {
+                    GameButton("Log out", Modifier.fillMaxWidth(),
+                        color = Mat.PanelHi, enabled = !busy) {
+                        confirmAccount = "logout"
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+                GameButton("Delete account", Modifier.fillMaxWidth(),
+                    color = Mat.PanelHi, textColor = Color(0xFFFF5A5A),
+                    enabled = !busy && code.isNotEmpty()) {
+                    confirmAccount = "delete"
                 }
             }
         }

@@ -1021,6 +1021,9 @@ fun v13JudgeLetterColor(
 @Composable fun V13ShopScreen(sp: SharedPreferences) {
     var kind by remember { mutableStateOf(V13Kind.FRAME) }
     var rev by remember { mutableIntStateOf(0) }
+    // Purchase confirmation: coins never move on the first tap.
+    // (Revive/rewind is exempt by design — no confirm there.)
+    var confirmBuy by remember { mutableStateOf<V13Item?>(null) }
     val bal = coinBalance(sp)
     Section("Groove Coins", "gem")
     GameCard(glow = true) {
@@ -1085,11 +1088,31 @@ fun v13JudgeLetterColor(
                         if (v13Buy(sp, item)) rev++
                     }
                     bal >= priceNow -> GameChip(v13PriceLabel(item), selected = true, iconKind = "gem") {
-                        if (v13Buy(sp, item)) rev++
+                        confirmBuy = item
                     }
                     else -> GameChip(v13PriceLabel(item), selected = false, locked = true) {}
                 }
             }
+        }
+    }
+    confirmBuy?.let { item ->
+        val price = v13PriceNow(item)
+        GameDialog(onDismiss = { confirmBuy = null }) {
+            Text("BUY ${item.name.uppercase()}", color = Mat.Cream,
+                fontFamily = Display, fontWeight = FontWeight.Medium,
+                fontSize = 20.sp, maxLines = 2)
+            Text("%,d coins · balance %,d".format(price, coinBalance(sp)),
+                color = Mat.Cream.copy(alpha = .88f), fontSize = 14.sp,
+                modifier = Modifier.padding(top = 8.dp))
+            Spacer(Modifier.height(20.dp))
+            GameButton("Buy · %,d coins".format(price),
+                Modifier.fillMaxWidth(), iconKind = "gem") {
+                confirmBuy = null
+                if (v13Buy(sp, item)) rev++
+            }
+            Spacer(Modifier.height(10.dp))
+            GameButton("Cancel", Modifier.fillMaxWidth(),
+                color = Mat.PanelHi) { confirmBuy = null }
         }
     }
     Spacer(Modifier.height(24.dp))

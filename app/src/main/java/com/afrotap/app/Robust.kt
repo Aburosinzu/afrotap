@@ -1090,6 +1090,48 @@ fun restoreBackup(ctx: Context, sp: SharedPreferences, text: String) {
     ChartCache.clear()
 }
 
+/**
+ * Logout / delete-account local reset: account progress leaves
+ * this phone (scores, stars, coins, unlocks, equips, missions,
+ * history, session) so the fresh guest inherits nothing and no
+ * coin balance can seed twice. Songs, song identity/caches,
+ * playlists, favourites, settings, calibration and tutorial
+ * state stay — the library is the player's, not the account's.
+ */
+fun resetLocalAccount(ctx: Context, sp: SharedPreferences) {
+    val keepExact = setOf(
+        "cache_version_code", "off", "vib", "sfx", "two", "pv",
+        "tutorial_done", "seen_how", "calibration_intro_done",
+        "save_prompt_seen", "gh_star_prompted", "deep_analysis",
+        "deep_user_off", "fav_songs", "pl_names", "group_name",
+        "cur", "secs", "hist_bf1",
+    )
+    val keepPrefixes = listOf(
+        "info_", "theme", "genre_", "hash_", "tier28_", "tier_",
+        "dna_", "bpm_", "pv_", "fp_", "dur_", "meta_engine_",
+        "bad_", "pl_", "off_", "ms_",
+    )
+    fun keep(k: String): Boolean =
+        k in keepExact || keepPrefixes.any { k.startsWith(it) } ||
+            (k.startsWith("yt_") && k != "yt_part")
+    val preserved = sp.all.filterKeys { keep(it) }
+    val ed = sp.edit().clear()
+    for ((k, v) in preserved) putAny(ed, k, v)
+    ed.commit()
+    runCatching {
+        val db = HistoryDb.get(ctx).writableDatabase
+        for (table in BACKUP_TABLES) db.delete(table, null, null)
+    }
+    xpState = -1
+    showcaseState = null
+    bannerState = -1
+    v41DecorState = null
+    V13Coins.state = 0
+    v41EquipRev++
+    synchronized(cache) { cache.clear() }
+    ChartCache.clear()
+}
+
 private fun putAny(ed: SharedPreferences.Editor, k: String, v: Any?) {
     when (v) {
         is String -> ed.putString(k, v)

@@ -608,13 +608,19 @@ fun DrawScope.drawGame(g: Game, a: Analysis, th: Th) {
         if (n.done) continue // already-played notes are never drawn as empty/ghost tiles (V25)
         val tau = ((n.t - T) / LEAD).toFloat(); val tailTau = ((n.t + n.dur - T) / LEAD).toFloat()
         val stay = n.held || (n.again && !n.done && tau < 0f); if (!stay && (tau > 1.1f || tailTau < -.27f)) continue
-        val ta = if (stay) max(tau, 0f) else tau; val s = sOf(ta); val y = yOf(ta); val cx = xAt(n.lane + .5f, s)
+        // A held tile stays where the finger pressed it (heldTau),
+        // early or late — it never slides down to the Perfect line.
+        val ta = when {
+            n.held && n.heldTau.isFinite() -> n.heldTau.toFloat()
+            stay -> max(tau, 0f)
+            else -> tau
+        }; val s = sOf(ta); val y = yOf(ta); val cx = xAt(n.lane + .5f, s)
         val w = laneW * s * .88f; val h = w * .74f; val al = ((1.1f - ta) / .2f).coerceIn(0f, 1f)
         if (n.dur > 0) {
             // R8-3: the hold body is the tile itself extended — same lane width,
             // same gradient/skin/shadow lip as the head tile, rounded far end.
             // No narrow plain rectangle tail.
-            val tt = min(1.1f, ((n.t + n.dur - T) / LEAD).toFloat())
+            val tt = min(1.1f, max(ta, ((n.t + n.dur - T) / LEAD).toFloat()))
             val bPts = trapPts(n.lane + .06f, n.lane + .94f, tt, ta)
             val bTop = bPts[0].y; val bBot = bPts[3].y
             val tileH = yOf(ta - .064f) - yOf(ta + .064f); val brr = tileH * .14f

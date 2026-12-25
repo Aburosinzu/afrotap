@@ -17,7 +17,7 @@ class Cand(val t: Double, val s: Float, val reg: Int, val lane: Int, val fr: Int
 class Analysis(val c: List<Cand>, val lo: FloatArray, val mid: FloatArray, val lm: Float, val mm: Float, val lx: Float, val dt: Double, val c0: Double, val bpm: Double, val ph: Double, val dur: Double, val lock: Double = 0.0,
                /** Legacy field, always empty (both engines use the one global grid). Kept so Sections/trimmed callers compile unchanged. */
                val beats: DoubleArray = DoubleArray(0))
-class Note(val t: Double, val lane: Int, val dur: Double, val sw: Int = 0) { var done = false; var held = false; var again = false; var headJudge = -1 }
+class Note(val t: Double, val lane: Int, val dur: Double, val sw: Int = 0) { var done = false; var held = false; var again = false; var headJudge = -1; var heldTau = Double.NaN }
 
 private class Fft(val n: Int) {
     val cs = DoubleArray(n / 2) { cos(2 * PI * it / n) }; val sn = DoubleArray(n / 2) { -sin(2 * PI * it / n) }
