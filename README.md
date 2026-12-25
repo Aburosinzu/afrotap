@@ -6,9 +6,9 @@
 
 ## ⬇️ Download
 
-### [Download AfroTap 1.0 APK](https://github.com/Aburosinzu/AfroTap-Beta/releases/download/v1.0/AfroTap-v1.0.apk)
+### [Download AfroTap 1.0 APK](https://github.com/Aburosinzu/AfroTap/releases/download/v1.0/AfroTap-v1.0.apk)
 
-Android public beta · [Website](https://aburosinzu.github.io/AfroTap-Beta/) · [All releases](https://github.com/Aburosinzu/AfroTap-Beta/releases)
+Android public beta · [Website](https://aburosinzu.github.io/AfroTap/) · [All releases](https://github.com/Aburosinzu/AfroTap/releases)
 
 1. Download `AfroTap-v1.0.apk` and install (allow installs from your browser/file app if asked).
 2. First open: save your account with Google/email or skip as guest.
@@ -29,7 +29,7 @@ Android public beta · [Website](https://aburosinzu.github.io/AfroTap-Beta/) · 
 
 ## Feedback
 
-This beta exists for feedback: [open an issue](https://github.com/Aburosinzu/AfroTap-Beta/issues/new/choose) (phone model, Android version, song/screen, screenshot if you can; crashes: Settings → Last crash → Share) or join [Discussions](https://github.com/Aburosinzu/AfroTap-Beta/discussions).
+This beta exists for feedback: [open an issue](https://github.com/Aburosinzu/AfroTap/issues/new/choose) (phone model, Android version, song/screen, screenshot if you can; crashes: Settings → Last crash → Share) or join [Discussions](https://github.com/Aburosinzu/AfroTap/discussions).
 
 ## Build from source
 
