@@ -329,7 +329,7 @@ fun bankResult(
         // the snapshot point — that runway is free (freeUntil = snapAt),
         // already-played notes stay undrawn, and the replay tiles enter
         // naturally with the song playing.
-        fun resume() {
+        fun resume(revive: Boolean = false) {
             if (rewindFrom >= 0L) return
             pausedAt[0] = g.T
             // Roll back NOW, while T is still the pause point (the slide
@@ -338,7 +338,11 @@ fun bankResult(
             // slide instead of done-but-drawn empties. T is put back to
             // the pause point so no interim frame draws the snap jump;
             // the frame loop then drives T through the slide.
-            snapAt[0] = g.rewind(2.0); g.T = pausedAt[0]
+            // Revive is not the pause rollback: pressed tiles stay
+            // pressed and their score/combo are kept; only the
+            // missed tile and unpressed tiles come back.
+            snapAt[0] = if (revive) g.reviveRewind() else g.rewind(2.0)
+            g.T = pausedAt[0]
             rewindSfx()
             rewindFrom = System.currentTimeMillis()
         }
@@ -625,15 +629,16 @@ fun bankResult(
             if (race == null && reviveOffer && g.state == 2) RevivePanel(
                 sp, g.shown.toInt(), revives,
                 onRevive = {
-                    // Coins already deducted by the panel. Resume
-                    // is the pause rewind verbatim: 600ms
-                    // slide-back, music immediate, state rollback,
-                    // no countdown, no ghost notes.
+                    // Coins already deducted by the panel. Same
+                    // 600ms slide-back and immediate music as the
+                    // pause resume, but no state rollback: pressed
+                    // tiles stay pressed, score/combo kept, only
+                    // the missed + unpressed tiles return.
                     revives++
                     reviveOffer = false
                     ended = false
                     paused = true
-                    resume()
+                    resume(revive = true)
                 },
                 onDecline = {
                     reviveOffer = false

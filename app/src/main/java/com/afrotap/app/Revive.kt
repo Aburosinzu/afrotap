@@ -42,9 +42,12 @@ import kotlinx.coroutines.delay
  *
  * After a miss-fail (the fever shield, when armed, has already
  * absorbed its one miss first — that rule is untouched) the
- * player may pay Groove Coins to rewind-resume exactly like the
- * pause rewind: 600ms slide-back, music immediate, full state
- * rollback, no countdown, no ghost notes. Declining banks
+ * player may pay Groove Coins to resume with the same 600ms
+ * slide-back and immediate music as the pause resume, but
+ * WITHOUT its state rollback: tiles already pressed stay
+ * pressed and their score/combo are kept; only the missed
+ * tile and tiles not yet pressed come back. No countdown, no
+ * ghost notes. Declining banks
  * score/stars exactly as a fail does today.
  *
  * Cost ladder, balanced against the V16 economy in V13.kt:

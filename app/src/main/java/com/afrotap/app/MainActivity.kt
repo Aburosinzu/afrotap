@@ -1494,6 +1494,50 @@ fun listSongs(c: Context): List<File> =
                     }
                     GameButton("Calibrate", Modifier.fillMaxWidth(), color = Mat.PanelHi, textColor = Mat.Cream, iconKind = "metronome") { go("cal") }
                     GameButton("Replay tutorial", Modifier.fillMaxWidth(), color = Mat.PanelHi, textColor = Mat.Cream, iconKind = "play") { showTutorialPick = true }
+                    // Manual update check: the automatic prompt's
+                    // Later snoozes for 4 hours, so Settings always
+                    // offers a way to ask again immediately.
+                    GameCard {
+                        var updateChecking by remember { mutableStateOf(false) }
+                        var updateMsg by remember { mutableStateOf("") }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(42.dp).gameSurface(Mat.Burgundy, radius = 13.dp), Alignment.Center) { ChunkyIcon("swap", Mat.OnAccent, 26.dp) }
+                            Column(Modifier.padding(start = 12.dp)) {
+                                Text("UPDATE", color = Mat.Cream, fontFamily = Display, fontSize = 13.sp, letterSpacing = 2.sp)
+                                Text("AfroTap ${UpdateCheck.currentVersion(ctx)}",
+                                    color = Mat.Cream.copy(alpha = .75f), fontSize = 12.sp)
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        GameButton(if (updateChecking) "Checking…" else "Check for update",
+                            Modifier.fillMaxWidth(), color = Mat.PanelHi,
+                            textColor = Mat.Cream, iconKind = "swap",
+                            enabled = !updateChecking) {
+                            updateChecking = true; updateMsg = ""
+                            scope.launch {
+                                val r = withContext(Dispatchers.IO) {
+                                    runCatching { UpdateCheck.fetchManual(ctx, sp) }.getOrNull()
+                                }
+                                updateChecking = false
+                                when {
+                                    r == null || !r.ok ->
+                                        updateMsg = "Could not check. Try again."
+                                    r.update != null -> {
+                                        // same download/install prompt as
+                                        // the automatic check, on home
+                                        appUpdate = r.update
+                                        updateFile = null; updateError = ""
+                                        go("home")
+                                    }
+                                    else -> updateMsg = "You're up to date" +
+                                        (r.latest?.let { " · latest $it" } ?: "")
+                                }
+                            }
+                        }
+                        if (updateMsg.isNotEmpty()) Text(updateMsg,
+                            color = Mat.Cream.copy(alpha = .85f), fontSize = 13.sp,
+                            modifier = Modifier.padding(top = 10.dp))
+                    }
                     // V29: one Account portal (banner / YOU / here);
                     // Settings keeps backup + advanced only.
                     GameCard {

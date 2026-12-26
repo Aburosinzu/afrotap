@@ -115,6 +115,10 @@ class Game(
     var multStreak = 0             // Perfect-only streak behind combo + score multiplier
     var failAt = -1.0              // song time the run failed (-1 = did not fail)
     var failWallAt = 0L            // wall time (uptime) of the fatal miss, for the V31 ease-stop into the revive offer
+    var failNote: Note? = null     // the tile whose miss ended the run (null = empty-lane tap); revive brings back only this + unpressed tiles
+    private var failCombo = 0      // combo/mult/fever streak as they stood before the fatal miss reset them; revive restores them
+    private var failMultStreak = 0
+    private var failFeverStreak = 0
     var milestoneAt = 0L; var milestoneCombo = 0 // combo 25/50/100 pop
     val cnt = IntArray(6) // Perfect, Great, Too Early, Missed, Too Late, Perfect+ (subset of Perfect)
     val down = LongArray(3); val errs = ArrayList<Float>()
@@ -239,6 +243,53 @@ class Game(
         T = snap.t
         freeUntil = max(0.0, snap.t)
         return freeUntil
+    }
+    /**
+     * Revive resume (1.1.9): NOT the pause rewind. Tiles already
+     * pressed stay pressed (done, undrawn) and everything they
+     * earned — score, counts, fever, XP — is kept exactly as it
+     * stood at the fail. Only the tile that was missed comes
+     * back, plus every tile not yet pressed; the fatal miss
+     * itself is un-counted and the combo/multiplier streak it
+     * reset is restored, so the run continues instead of
+     * replaying the last ~2 seconds. Returns the resume point
+     * (the missed tile's time, or the empty tap's time) for the
+     * same 600ms slide-back + 1.6s runway the pause resume uses;
+     * freeUntil = that point, so nothing can miss in the runway.
+     * A hold pressed before the fail re-grabs via `again` (head
+     * already scored, bonus not), exactly like a snapshot hold.
+     * Pause rewind is untouched.
+     */
+    fun reviveRewind(): Double {
+        val missed = failNote
+        val at = max(0.0, missed?.t ?: failAt.coerceAtLeast(0.0))
+        // un-count the fatal miss; every other count stands
+        if (cnt[3] > 0) cnt[3]--
+        if (missAt.isNotEmpty()) missAt.removeAt(missAt.lastIndex)
+        combo = failCombo; multStreak = failMultStreak
+        feverStreak = failFeverStreak
+        maxC = max(maxC, combo)
+        missed?.let {
+            it.done = false; it.held = false
+            it.heldTau = Double.NaN; it.again = false
+        }
+        for ((_, n) in holds) if (!n.done && n !== missed) {
+            n.again = true; n.held = false; n.heldTau = Double.NaN
+        }
+        holds.clear(); holdPos.clear()
+        for (s in swipes.values) if (!s.n.done) s.n.held = false
+        swipes.clear(); fx.clear(); bursts.clear()
+        // ghost samples past the resume point re-record on the
+        // replay, aligned to song time like the pause rewind
+        while (samples.size > at.toInt()) samples.removeAt(samples.lastIndex)
+        snaps.removeAll { it.t > at }
+        state = 0; failAt = -1.0; failWallAt = 0L; failNote = null
+        milestoneAt = 0L
+        T = at; freeUntil = at
+        // snapshot the revive point with the kept score/flags, so
+        // a later pause rewind landing here stays consistent
+        takeSnap()
+        return at
     }
     val stages = stageStarts(a)
     val shown: Double get() = if (mx > 0) min(maxScore, score / mx * maxScore) else 0.0 // cap clamp: never past the tier max
@@ -385,6 +436,7 @@ class Game(
         xFrac: Float = -1f, yFrac: Float = -1f) {
         if (state != 0) return
         n?.let { it.done = true; it.held = false; it.heldTau = Double.NaN }
+        val streakBefore = feverStreak
         cnt[3]++; missAt.add(t); feverStreak = 0
         // intro grace: no losing in the first 12 seconds —
         // miss counts, combo resets, shield is not spent
@@ -406,6 +458,8 @@ class Game(
             return
         }
         if (combo >= 10) fx.add(Fx("STREAK LOST", 1, now))
+        failNote = n; failCombo = combo; failMultStreak = multStreak
+        failFeverStreak = streakBefore
         combo = 0; multStreak = 0; failAt = t; failWallAt = now; state = 2
         fx.add(Fx(label, lane, now, xFrac, yFrac)); vib(90)
     }

@@ -10,6 +10,11 @@ import java.net.URL
 /** A newer public release found on GitHub. */
 class AppUpdate(val version: String, val downloadUrl: String, val notesUrl: String)
 
+/** Manual Settings check result: [ok] false = could not check
+ *  (offline/rate limit/bad reply), [latest] = newest public
+ *  version seen even when it is not newer than this build. */
+class ManualUpdateCheck(val update: AppUpdate?, val latest: String?, val ok: Boolean)
+
 /**
  * In-app update check for the GitHub-distributed beta.
  *
@@ -43,7 +48,20 @@ object UpdateCheck {
     }
 
     /** Blocking; call from IO. Null = no update or check failed. */
-    fun fetch(ctx: Context, sp: SharedPreferences): AppUpdate? {
+    fun fetch(ctx: Context, sp: SharedPreferences): AppUpdate? =
+        fetchInternal(ctx, sp, ignoreSnooze = false).update
+
+    /**
+     * Manual "Check for update" from Settings: ignores the
+     * Later snooze and checks immediately, so tapping Later on
+     * the automatic prompt never leaves the player with no way
+     * to ask again. Blocking; call from IO.
+     */
+    fun fetchManual(ctx: Context, sp: SharedPreferences): ManualUpdateCheck =
+        fetchInternal(ctx, sp, ignoreSnooze = true)
+
+    private fun fetchInternal(ctx: Context, sp: SharedPreferences,
+                              ignoreSnooze: Boolean): ManualUpdateCheck {
         val now = System.currentTimeMillis()
         sp.edit().putLong("update_checked_at", now).apply() // check on every open; Later still snoozes
         val body = runCatching {
@@ -53,14 +71,21 @@ object UpdateCheck {
             c.setRequestProperty("User-Agent", "AfroTap-Android")
             if (c.responseCode != 200) null
             else c.inputStream.bufferedReader().use { it.readText() }
-        }.getOrNull() ?: return null
-        val json = runCatching { JSONObject(body) }.getOrNull() ?: return null
-        if (json.optBoolean("draft") || json.optBoolean("prerelease")) return null
+        }.getOrNull() ?: return ManualUpdateCheck(null, null, false)
+        val json = runCatching { JSONObject(body) }.getOrNull()
+            ?: return ManualUpdateCheck(null, null, false)
         val tag = json.optString("tag_name").removePrefix("v")
-        if (tag.isEmpty() || !isNewer(tag, currentVersion(ctx))) return null
+        if (json.optBoolean("draft") || json.optBoolean("prerelease"))
+            return ManualUpdateCheck(null, tag.ifEmpty { null }, true)
+        if (tag.isEmpty()) return ManualUpdateCheck(null, null, false)
+        if (!isNewer(tag, currentVersion(ctx)))
+            return ManualUpdateCheck(null, tag, true)
         // Snoozed version stays quiet for 4 hours, then asks again.
-        if (sp.getString("update_snoozed_version", "") == tag &&
-            now - sp.getLong("update_snoozed_at", 0L) < SNOOZE_MS) return null
+        // A manual Settings check ignores the snooze.
+        if (!ignoreSnooze &&
+            sp.getString("update_snoozed_version", "") == tag &&
+            now - sp.getLong("update_snoozed_at", 0L) < SNOOZE_MS)
+            return ManualUpdateCheck(null, tag, true)
         val assets = json.optJSONArray("assets")
         var apk: String? = null
         if (assets != null) for (i in 0 until assets.length()) {
@@ -71,8 +96,8 @@ object UpdateCheck {
         }
         val notes = json.optString("html_url")
         val url = apk?.takeIf { it.isNotEmpty() } ?: notes
-        if (url.isEmpty()) return null
-        return AppUpdate(tag, url, notes)
+        if (url.isEmpty()) return ManualUpdateCheck(null, tag, false)
+        return ManualUpdateCheck(AppUpdate(tag, url, notes), tag, true)
     }
 
     /**
