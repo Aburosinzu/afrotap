@@ -6,11 +6,11 @@
 
 ## ⬇️ Download
 
-### [Download AfroTap 1.0.6 APK](https://github.com/aburosinzu/afrotap/releases/download/v1.0.6/AfroTap-v1.0.6.apk)
+### [Download AfroTap 1.0.7 APK](https://github.com/aburosinzu/afrotap/releases/download/v1.0.7/AfroTap-v1.0.7.apk)
 
 Android public beta · [Website](https://aburosinzu.github.io/afrotap/) · [All releases](https://github.com/aburosinzu/afrotap/releases)
 
-1. Download `AfroTap-v1.0.6.apk` and install (allow installs from your browser/file app if asked). One universal APK: arm64, 32-bit ARM and x86_64 phones/emulators.
+1. Download `AfroTap-v1.0.7.apk` and install (allow installs from your browser/file app if asked). One universal APK: arm64, 32-bit ARM and x86_64 phones/emulators.
 2. First open: calibrate your audio, then save your account with Google/email or skip as guest.
 3. Pick a first song — the tutorial teaches you while it plays.
 

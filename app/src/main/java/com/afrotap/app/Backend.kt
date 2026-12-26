@@ -116,6 +116,11 @@ object Backend {
     fun username(sp: SharedPreferences) = sp.getString("sb_username", null)
     fun friendCode(sp: SharedPreferences) = sp.getString("sb_code", null)
     fun linkedEmail(sp: SharedPreferences) = sp.getString("sb_email", null)
+        ?: sp.getString("sb_email_pw", null)
+    /** Email waiting on its confirmation code (guest link). */
+    fun pendingEmail(sp: SharedPreferences) =
+        sp.getString("sb_pending_email", null)
+            ?.takeIf { it.isNotBlank() }
     fun isGuest(sp: SharedPreferences) = sp.getBoolean("sb_is_anon", true)
     fun googleReady(sp: SharedPreferences) =
         GOOGLE_READY || sp.getBoolean("sb_google_ready", false)
@@ -253,7 +258,7 @@ object Backend {
         "banned" -> "Account blocked"
         // V25 account linking: plain, never the raw provider error
         "identity_already_exists", "email_exists", "user_already_exists" ->
-            "Already linked — use Continue with Google"
+            "Already linked — sign in instead"
         "single_identity_not_deletable", "google_only_identity",
         "email_only_identity" ->
             "Link another sign-in first — that is your only saved sign-in"
@@ -261,6 +266,10 @@ object Backend {
         "email_not_linked" -> "Email not linked"
         "user_not_found" -> "No account with that email"
         "email_not_confirmed" -> "Check your email"
+        "invalid_credentials" -> "Wrong email or password"
+        "weak_password" -> "Password too weak — 8+ characters"
+        "password_short" -> "Password: 8+ characters"
+        "password_mismatch" -> "Passwords do not match"
         "otp_expired", "token_expired" -> "Code expired — email a new one"
         "manual_linking_disabled", "provider_disabled",
         "google_link_unavailable" -> "Google link not available"
@@ -839,10 +848,33 @@ object Backend {
     }
 
     /** Refresh stored email/guest flag from the auth user. */
+    /**
+     * Heal the email identity row. Setting a password on a
+     * Google account (PUT /auth/v1/user) gives working
+     * email+password sign-in but Supabase creates NO email
+     * identity row for it, so the account still has exactly
+     * one identity: unlink Google is refused as the only
+     * sign-in and unlink email says "Email not linked", even
+     * though email+password works. The ensure_email_identity
+     * RPC (EMAIL_IDENTITY.sql) inserts that row server-side
+     * when the caller has a confirmed email + password.
+     * Best-effort: until the SQL is run this is a no-op and
+     * nothing else breaks. Blocking — off main thread.
+     */
+    fun ensureEmailIdentity(sp: SharedPreferences) {
+        runCatching {
+            linkRequest(sp, "POST",
+                "/rest/v1/rpc/ensure_email_identity", JSONObject())
+        }
+    }
+
     fun fetchMe(sp: SharedPreferences): JSONObject {
         // linkRequest, not ensureSession: an established account
         // whose refresh died must fail plainly, never be replaced
         // by a fresh guest (which would orphan friends/code).
+        // Heal a password-only email link first so the identity
+        // list below already shows email as linked.
+        ensureEmailIdentity(sp)
         val u = JSONObject(linkRequest(sp, "GET", "/auth/v1/user", null))
         saveSession(sp, JSONObject().put("user", u))
         return u
@@ -2565,11 +2597,120 @@ object Backend {
         if (pendingChange.isBlank()) sendEmailCode(sp, clean)
     }
 
+    /** Link email + password to THIS account. Same address as
+     *  Google when Google is linked. Sets the password on the
+     *  current user — no magic link needed to use it. Returns
+     *  true when Supabase still wants email confirmation. */
+    fun linkEmailPassword(
+        sp: SharedPreferences, email: String, password: String,
+    ): Boolean {
+        val clean = email.trim().lowercase()
+        if (password.length < 8) throw BackendException("password_short")
+        val g = googleEmail(sp)?.trim()?.lowercase()
+        if (googleLinked(sp) && !g.isNullOrBlank() && g != clean)
+            throw BackendException("email_mismatch")
+        val resp = linkRequest(sp, "PUT", "/auth/v1/user",
+            JSONObject().put("email", clean).put("password", password))
+        val user = runCatching { JSONObject(resp) }.getOrNull()
+        if (user != null) saveSession(sp,
+            JSONObject().put("user", user))
+        // A guest converting to email+password may still owe an
+        // email confirmation: Supabase parks the address in
+        // new_email and emails a code (templates send {{ .Token }}).
+        // Until that code is entered the email is NOT linked yet,
+        // so keep it pending instead of claiming "linked" — the
+        // account screen shows the code entry from sb_pending_email.
+        val confirm = !(user?.optString("new_email").isNullOrBlank()) ||
+            (user?.optString("email")?.trim()?.lowercase() == clean &&
+                user.optString("email_confirmed_at").isBlank() &&
+                !googleLinked(sp))
+        if (confirm) {
+            sp.edit().putString("sb_pending_email", clean)
+                .remove("sb_email_pw")
+                .putBoolean("save_prompt_seen", true).apply()
+            return true
+        }
+        sp.edit().putString("sb_email_pw", clean)
+            .remove("sb_pending_email")
+            .putBoolean("save_prompt_seen", true).apply()
+        // Password alone creates no email identity row (see
+        // ensureEmailIdentity) — heal it now so unlink works.
+        ensureEmailIdentity(sp)
+        runCatching { fetchMe(sp) }
+        // fetchMe may clear sb_email when no email identity row
+        // exists yet; the password credential still works.
+        sp.edit().putString("sb_email_pw", clean)
+            .remove("sb_pending_email").apply()
+        return false
+    }
+
+    /** Sign in with email + password (switches to that account). */
+    fun signInEmailPassword(
+        sp: SharedPreferences, email: String, password: String,
+    ): String {
+        val session = post(sp, "/auth/v1/token?grant_type=password",
+            JSONObject().put("email", email.trim().lowercase())
+                .put("password", password), auth = false)
+        if (session.optString("access_token").isBlank())
+            throw BackendException(
+                session.optString("error_code")
+                    .ifBlank { "invalid_credentials" })
+        saveSession(sp, session)
+        sp.edit().putString("sb_email_pw", email.trim().lowercase())
+            .putBoolean("save_prompt_seen", true).apply()
+        ensureEmailIdentity(sp)
+        return connect(sp).first
+    }
+
+    /** Forgot password: email a reset code. */
+    fun sendPasswordReset(sp: SharedPreferences, email: String) {
+        post(sp, "/auth/v1/recover",
+            JSONObject().put("email", email.trim().lowercase()),
+            auth = false)
+    }
+
+    /** Reset password with the emailed code, then sign in. */
+    fun resetPasswordWithCode(
+        sp: SharedPreferences, email: String,
+        code: String, newPassword: String,
+    ): String {
+        if (newPassword.length < 8)
+            throw BackendException("password_short")
+        val clean = email.trim().lowercase()
+        val session = post(sp, "/auth/v1/verify", JSONObject()
+            .put("type", "recovery").put("email", clean)
+            .put("token", code.trim()), auth = false)
+        if (session.optString("access_token").isBlank())
+            throw BackendException("otp_expired")
+        saveSession(sp, session)
+        linkRequest(sp, "PUT", "/auth/v1/user",
+            JSONObject().put("password", newPassword))
+        sp.edit().putString("sb_email_pw", clean).apply()
+        return connect(sp).first
+    }
+
     /** Email a sign-in code/link for an already-linked account (new phone). */
     fun sendEmailCode(sp: SharedPreferences, email: String) {
         val clean = email.trim().lowercase()
         post(sp, "/auth/v1/otp",
             JSONObject().put("email", clean).put("create_user", false), auth = false)
+        sp.edit().putString("sb_pending_email", clean).apply()
+    }
+
+    /** Email a fresh confirmation code for a pending guest link. */
+    fun resendEmailConfirmation(sp: SharedPreferences, email: String) {
+        val clean = email.trim().lowercase()
+        try {
+            post(sp, "/auth/v1/resend", JSONObject()
+                .put("type", "email_change").put("email", clean),
+                auth = false)
+        } catch (e: BackendException) {
+            // Address parked as an unconfirmed signup instead of an
+            // email change: resend under that type.
+            post(sp, "/auth/v1/resend", JSONObject()
+                .put("type", "signup").put("email", clean),
+                auth = false)
+        }
         sp.edit().putString("sb_pending_email", clean).apply()
     }
 
@@ -2586,7 +2727,10 @@ object Backend {
                 .put("type", "email_change").put("email", clean).put("token", token), auth = false)
         }
         saveSession(sp, session)
-        sp.edit().remove("sb_pending_email").apply()
+        sp.edit().remove("sb_pending_email")
+            .putString("sb_email_pw", clean)
+            .putBoolean("save_prompt_seen", true).apply()
+        ensureEmailIdentity(sp)
         return connect(sp).first
     }
 
@@ -2705,9 +2849,10 @@ object Backend {
     // Unlink and Delete are the account-theft moves: a stolen
     // unlocked phone must not be able to unlink the owner's
     // Google/email, link its own, and walk away with the
-    // progress. Both require fresh proof (Google picker for the
-    // SAME account, or a code emailed to the linked address)
-    // within 5 minutes; the proof is consumed by the action.
+    // progress. Both require a code emailed to the linked
+    // address within 5 minutes — picking the same Google
+    // account again proves nothing on a stolen unlocked phone.
+    // The proof is consumed by the action.
     // Supabase has no server-side reauth gate for unlink, so
     // this gate lives here and in the UI flow.
     private fun markReauth(sp: SharedPreferences) {
@@ -2732,27 +2877,6 @@ object Backend {
         JSONObject(json).optString("email").trim().lowercase()
             .takeIf { it.isNotBlank() }
     }.getOrNull()
-
-    /** Fresh Google proof for unlink/delete. The picked account
-     *  must BE this account: a different Google never saves a
-     *  session here (that would switch accounts), it just fails. */
-    fun reauthWithGoogleIdToken(
-        sp: SharedPreferences, idToken: String, nonce: String?,
-    ) {
-        val uid = sp.getString("sb_uid", null)
-        val body = JSONObject()
-            .put("provider", "google")
-            .put("id_token", idToken)
-        if (!nonce.isNullOrBlank()) body.put("nonce", nonce)
-        val session = post(sp, "/auth/v1/token?grant_type=id_token",
-            body, auth = false)
-        val newUid = session.optJSONObject("user")
-            ?.optString("id")?.takeIf { it.isNotBlank() }
-        if (uid.isNullOrBlank() || newUid != uid)
-            throw BackendException("reauth_mismatch")
-        saveSession(sp, session)
-        markReauth(sp)
-    }
 
     /** Address a reauth code can go to: the linked email, else
      *  the Google address (same identity, same address rule). */
@@ -2803,11 +2927,28 @@ object Backend {
         }
     }
 
+    /** Replace the account password with a random one nobody
+     *  knows, so email+password sign-in stops working. Used by
+     *  unlink email; linking email again sets a fresh password. */
+    private fun killPassword(sp: SharedPreferences) {
+        val rnd = java.security.SecureRandom()
+        val alphabet =
+            "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"
+        val pw = (1..40).map { alphabet[rnd.nextInt(alphabet.length)] }
+            .joinToString("")
+        linkRequest(sp, "PUT", "/auth/v1/user",
+            JSONObject().put("password", pw))
+    }
+
     private fun unlinkIdentity(
         sp: SharedPreferences, provider: String,
         skipReauth: Boolean = false,
     ) {
         if (!skipReauth) requireReauth(sp)
+        // A password set on a Google account has no email
+        // identity row until healed — without this, Google
+        // reads as the only sign-in and email as not linked.
+        ensureEmailIdentity(sp)
         // Fresh identities first: never unlink from a stale local
         // flag, and never via a fresh-guest fallback session.
         val me = JSONObject(linkRequest(sp, "GET", "/auth/v1/user", null))
@@ -2827,15 +2968,33 @@ object Backend {
                 target = id.optString("identity_id").takeIf { it.isNotBlank() }
                     ?: id.optString("id").takeIf { it.isNotBlank() }
         }
-        val idToDelete = target
-            ?: throw BackendException("${provider}_not_linked")
+        if (target == null) {
+            // Email linked by password only (no identity row and
+            // the heal SQL not run yet): unlinking email means
+            // killing that password. Google must remain, or this
+            // would strand the account with no way back in.
+            if (provider == "email" &&
+                sp.getString("sb_email_pw", null) != null &&
+                googleLinked(sp)) {
+                killPassword(sp)
+                sp.edit().remove("sb_email").remove("sb_email_pw")
+                    .apply()
+                return
+            }
+            throw BackendException("${provider}_not_linked")
+        }
         if (count < 2)
             throw BackendException("${provider}_only_identity")
         linkRequest(sp, "DELETE",
             "/auth/v1/user/identities/" +
-                URLEncoder.encode(idToDelete, "UTF-8"), null)
+                URLEncoder.encode(target, "UTF-8"), null)
+        // Unlinking email must also kill the password, or the
+        // old password could still sign in after "unlink".
+        if (provider == "email") runCatching { killPassword(sp) }
         // Unlink landed. Refresh local identity state; if that read
         // fails the unlink still happened — do not retry the DELETE.
+        if (provider == "email")
+            sp.edit().remove("sb_email_pw").apply()
         try {
             val after = JSONObject(linkRequest(sp, "GET", "/auth/v1/user", null))
             saveSession(sp, JSONObject().put("user", after))
@@ -2845,7 +3004,7 @@ object Backend {
                     .joinToString(","))
             if (provider == "google") e2.putBoolean("sb_google_linked", false)
                 .remove("sb_google_email")
-            if (provider == "email") e2.remove("sb_email")
+            if (provider == "email") { e2.remove("sb_email"); e2.remove("sb_email_pw") }
             e2.apply()
         }
     }
@@ -3270,6 +3429,21 @@ fun OnlineCard(
             ?: Backend.googleEmail(sp) ?: "")
     }
     var otp by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var password2 by remember { mutableStateOf("") }
+    var forgotMode by remember { mutableStateOf(false) }
+    // Fresh guest (signInMode) can still save THIS guest with
+    // email+password, no Google needed: Create account with
+    // email switches the email form from sign-in to link.
+    // The Save-account prompt's "Use email" lands here directly.
+    var createEmailMode by remember {
+        mutableStateOf(sp.getBoolean("sb_email_create_mode", false)
+            .also { if (it) sp.edit()
+                .remove("sb_email_create_mode").apply() })
+    }
+    var pendingEmail by remember {
+        mutableStateOf(Backend.pendingEmail(sp)) }
+    var confirmCode by remember { mutableStateOf("") }
     var linked by remember { mutableStateOf(Backend.linkedEmail(sp)) }
     var google by remember { mutableStateOf(Backend.googleLinked(sp)) }
     var googleEmail by remember { mutableStateOf(Backend.googleEmail(sp)) }
@@ -3288,7 +3462,7 @@ fun OnlineCard(
     var confirmUnlink by remember { mutableStateOf<String?>(null) }
     var confirmAccount by remember { mutableStateOf<String?>(null) }
     // Fresh-proof gate for unlink/delete: the pending action
-    // only runs after Google re-pick or an emailed code proves
+    // only runs after an emailed code proves
     // the owner, never from the stored session alone.
     var pendingAction by remember { mutableStateOf<String?>(null) }
     var reauthCode by remember { mutableStateOf("") }
@@ -3304,6 +3478,8 @@ fun OnlineCard(
         googleEmail = Backend.googleEmail(sp)
         providers = Backend.identityProviders(sp)
         signInMode = Backend.googleSignInMode(sp)
+        pendingEmail = if (linked == null)
+            Backend.pendingEmail(sp) else null
         ghostCount = Backend.cachedGhosts(sp).size
         pending = Backend.pendingScores(sp)
         rejected = Backend.lastRejection(sp)
@@ -3416,30 +3592,6 @@ fun OnlineCard(
         }
         else -> ""
     }
-    fun openGoogleReauth(action: String) {
-        if (busy) return; busy = true; status = ""
-        if (!GoogleNative.available(sp)) {
-            busy = false
-            status = "Use the email code to confirm"
-            return
-        }
-        scope.launch {
-            try {
-                val r = GoogleNative.requestIdToken(ctx, sp)
-                val msg = withContext(Dispatchers.IO) {
-                    Backend.reauthWithGoogleIdToken(sp, r.idToken, r.rawNonce)
-                    executePending(action)
-                }
-                busy = false; pendingAction = null; reauthSent = false
-                reauthCode = ""; refresh(); status = msg
-            } catch (e: GoogleNative.Cancelled) {
-                busy = false; refresh()
-            } catch (e: Exception) {
-                busy = false; refresh()
-                status = Backend.friendlyError(e)
-            }
-        }
-    }
     // Keyed on appResumes: account open and every return from the
     // Google/email browser flow re-read identities from the server
     // (fetchMe, not just prefs) and refresh the restore/ghost
@@ -3471,6 +3623,25 @@ fun OnlineCard(
                 Modifier.fillMaxWidth(), singleLine = true,
                 textStyle = androidx.compose.ui.text.TextStyle(color = Mat.Cream, fontSize = 13.sp),
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(Mat.Rose))
+        }
+    }
+    @androidx.compose.runtime.Composable
+    fun passwordField(value: String, hint: String,
+                      onChange: (String) -> Unit) {
+        androidx.compose.foundation.layout.Box(
+            Modifier.fillMaxWidth()
+                .gameSurface(Color(0xFF160A10), radius = 14.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp)) {
+            if (value.isEmpty()) Text(hint,
+                color = Mat.Cream.copy(alpha = .78f), fontSize = 13.sp)
+            androidx.compose.foundation.text.BasicTextField(value, onChange,
+                Modifier.fillMaxWidth(), singleLine = true,
+                visualTransformation =
+                    androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                textStyle = androidx.compose.ui.text.TextStyle(
+                    color = Mat.Cream, fontSize = 13.sp),
+                cursorBrush =
+                    androidx.compose.ui.graphics.SolidColor(Mat.Rose))
         }
     }
     @androidx.compose.runtime.Composable
@@ -3563,12 +3734,6 @@ fun OnlineCard(
                 else -> "Delete account permanently? Confirm first. This cannot be undone."
             }, color = Mat.Cream.copy(alpha = .88f), fontSize = 13.sp,
                 modifier = Modifier.padding(top = 6.dp))
-            if (google) {
-                Spacer(Modifier.height(8.dp))
-                GameButton(if (busy) "…" else "Confirm with Google",
-                    Modifier.fillMaxWidth(), color = Mat.PanelHi,
-                    enabled = !busy) { openGoogleReauth(action) }
-            }
             if (Backend.reauthEmail(sp) != null) {
                 Spacer(Modifier.height(8.dp))
                 GameButton(if (busy) "…" else if (reauthSent)
@@ -3694,6 +3859,41 @@ fun OnlineCard(
                     color = Mat.Cream.copy(alpha = .82f), fontSize = 12.sp,
                     modifier = Modifier.padding(top = 6.dp))
             }
+        } else if (pendingEmail != null && !forgotMode) {
+            // Guest link waiting on its emailed confirmation code.
+            Text("Check your email", color = Mat.Cream,
+                fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(pendingEmail!!, color = Mat.Cream.copy(alpha = .82f),
+                fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            Spacer(Modifier.height(8.dp))
+            field(confirmCode, "Code from email") {
+                confirmCode = it.filter { c -> c.isDigit() }.take(8) }
+            Spacer(Modifier.height(8.dp))
+            GameButton("Verify code", Modifier.fillMaxWidth(),
+                color = Mat.PanelHi,
+                enabled = !busy && confirmCode.length >= 6) {
+                val target = pendingEmail!!
+                val entered = confirmCode
+                run {
+                    Backend.verifyEmailCode(sp, target, entered)
+                    confirmCode = ""; createEmailMode = false
+                    "Email linked"
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            GameButton("Email a new code", Modifier.fillMaxWidth(),
+                color = Mat.PanelHi, enabled = !busy) {
+                val target = pendingEmail!!
+                run { Backend.resendEmailConfirmation(sp, target)
+                    "Check your email" }
+            }
+            Spacer(Modifier.height(8.dp))
+            GameButton("Use a different email", Modifier.fillMaxWidth(),
+                color = Mat.PanelHi, enabled = !busy) {
+                sp.edit().remove("sb_pending_email").apply()
+                pendingEmail = null; confirmCode = ""; email = ""
+                createEmailMode = true; status = ""
+            }
         } else {
             field(email, "Email") { email = it.trim() }
             if (google && !googleEmail.isNullOrBlank()) Text(
@@ -3701,46 +3901,102 @@ fun OnlineCard(
                 color = Mat.Cream.copy(alpha = .82f), fontSize = 12.sp,
                 modifier = Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(8.dp))
-            if (signInMode) {
-                // Fresh phone: existing account first.
-                GameButton("Sign in with email", Modifier.fillMaxWidth(),
+            passwordField(password, "Password") { password = it }
+            if ((!signInMode || createEmailMode) && !forgotMode) {
+                Spacer(Modifier.height(8.dp))
+                passwordField(password2, "Confirm password") {
+                    password2 = it }
+            }
+            Spacer(Modifier.height(8.dp))
+            if (forgotMode) {
+                GameButton("Email reset code", Modifier.fillMaxWidth(),
                     color = Mat.PanelHi,
                     enabled = !busy && email.contains("@")) {
-                    run { Backend.sendEmailCode(sp, email); "Check your email" }
+                    run { Backend.sendPasswordReset(sp, email)
+                        "Check your email" }
                 }
                 Spacer(Modifier.height(8.dp))
-                GameButton("Link email instead", Modifier.fillMaxWidth(),
+                field(otp, "Code from email") {
+                    otp = it.filter { c -> c.isDigit() }.take(8) }
+                Spacer(Modifier.height(8.dp))
+                GameButton("Reset password", Modifier.fillMaxWidth(),
+                    color = Mat.PanelHi,
+                    enabled = !busy && email.contains("@") &&
+                        otp.length >= 6 && password.length >= 8) {
+                    run {
+                        val u = Backend.resetPasswordWithCode(
+                            sp, email, otp, password)
+                        otp = ""; password = ""; forgotMode = false
+                        "Signed in as $u"
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                GameButton("Back", Modifier.fillMaxWidth(),
+                    color = Mat.PanelHi, enabled = !busy) {
+                    forgotMode = false }
+            } else if (signInMode && !createEmailMode) {
+                GameButton("Sign in with email", Modifier.fillMaxWidth(),
+                    color = Mat.PanelHi,
+                    enabled = !busy && email.contains("@") &&
+                        password.isNotEmpty()) {
+                    run {
+                        val u = Backend.signInEmailPassword(
+                            sp, email, password)
+                        password = ""; "Signed in as $u"
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                GameButton("Create account with email",
+                    Modifier.fillMaxWidth(), color = Mat.PanelHi,
+                    enabled = !busy) {
+                    createEmailMode = true; status = ""
+                }
+                Spacer(Modifier.height(8.dp))
+                GameButton("Forgot password", Modifier.fillMaxWidth(),
                     color = Mat.PanelHi,
                     enabled = !busy && email.contains("@")) {
-                    run {
-                        Backend.autoConnect(sp)
-                        Backend.linkEmail(sp, email); "Check your email"
-                    }
+                    forgotMode = true
+                    run { Backend.sendPasswordReset(sp, email)
+                        "Check your email" }
                 }
             } else {
                 GameButton("Link email", Modifier.fillMaxWidth(),
                     color = Mat.PanelHi,
-                    enabled = !busy && email.contains("@")) {
-                    run {
+                    enabled = !busy && email.contains("@") &&
+                        password.length >= 8) {
+                    if (password != password2)
+                        status = "Passwords do not match"
+                    else run {
                         Backend.autoConnect(sp)
-                        Backend.linkEmail(sp, email); "Check your email"
+                        val confirm = Backend.linkEmailPassword(
+                            sp, email, password)
+                        password = ""; password2 = ""
+                        if (confirm) "Check your email"
+                        else { createEmailMode = false
+                            "Email linked" }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                GameButton("Sign in with email instead", Modifier.fillMaxWidth(),
+                GameButton("Sign in with email instead",
+                    Modifier.fillMaxWidth(), color = Mat.PanelHi,
+                    enabled = !busy && (signInMode ||
+                        (email.contains("@") &&
+                            password.isNotEmpty()))) {
+                    if (signInMode) {
+                        createEmailMode = false; status = ""
+                    } else run {
+                        val u = Backend.signInEmailPassword(
+                            sp, email, password)
+                        password = ""; "Signed in as $u"
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                GameButton("Forgot password", Modifier.fillMaxWidth(),
                     color = Mat.PanelHi,
                     enabled = !busy && email.contains("@")) {
-                    run { Backend.sendEmailCode(sp, email); "Check your email" }
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            field(otp, "Code from email") { otp = it.filter { c -> c.isDigit() }.take(8) }
-            Spacer(Modifier.height(8.dp))
-            GameButton("Use code", Modifier.fillMaxWidth(),
-                color = Mat.PanelHi, enabled = !busy && email.contains("@") && otp.length >= 6) {
-                run {
-                    val u = Backend.verifyEmailCode(sp, email, otp)
-                    otp = ""; "Signed in as $u"
+                    forgotMode = true
+                    run { Backend.sendPasswordReset(sp, email)
+                        "Check your email" }
                 }
             }
         }

@@ -1726,7 +1726,9 @@ fun listSongs(c: Context): List<File> =
             GameButton("Use email", Modifier.fillMaxWidth(), color = Mat.PanelHi,
                 textColor = Mat.Cream, iconKind = "note",
                 enabled = !saveBusy) {
-                sp.edit().putBoolean("save_prompt_seen", true).apply()
+                // Land on Link email (save this guest), not sign-in.
+                sp.edit().putBoolean("save_prompt_seen", true)
+                    .putBoolean("sb_email_create_mode", true).apply()
                 showSavePrompt = false; go("account")
             }
             Spacer(Modifier.height(10.dp))
